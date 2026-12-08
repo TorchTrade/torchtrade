@@ -856,11 +856,3 @@ class VectorizedSequentialTradingEnv(EnvBase):
                 self._balances.clamp_(min=0.0)
                 self._position_sizes[final_open] = new_sizes[final_open]
                 self._entry_prices[final_open] = execution_prices[final_open]
-
-    def close(self, *, raise_if_closed: bool = True):
-        """Clean up resources.
-
-        ``raise_if_closed`` is keyword-only on ``EnvBase.close``. ``TransformedEnv``
-        and the collector forward it.
-        """
-        super().close(raise_if_closed=raise_if_closed)

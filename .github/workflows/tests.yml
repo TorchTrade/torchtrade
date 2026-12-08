@@ -36,17 +36,14 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # torchrl 0.15 requires torch>=2.11 and tensordict>=0.15.2,<0.16.
-          # Pin both on the floor job so a resolver cannot float them.
+          # The floor job only pins torch. torchrl and tensordict stay on the
+          # ranges in pyproject.toml (>=0.15,<0.16 and >=0.15.2,<0.16).
           if [ "${{ matrix.torch }}" = "latest" ]; then
             uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
             uv pip install --system -e ".[dev,chronos,examples]"
           else
             uv pip install --system "torch==${{ matrix.torch }}" --index-url https://download.pytorch.org/whl/cpu
-            uv pip install --system -e ".[dev,chronos,examples]" \
-              "torch==${{ matrix.torch }}" \
-              "torchrl==0.15.0" \
-              "tensordict>=0.15.2,<0.16"
+            uv pip install --system -e ".[dev,chronos,examples]" "torch==${{ matrix.torch }}"
             python -c "import torch; v=torch.__version__; assert v.startswith('${{ matrix.torch }}'), v"
           fi
 

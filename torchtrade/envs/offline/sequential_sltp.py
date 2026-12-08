@@ -581,11 +581,3 @@ class SequentialTradingEnvSLTP(SequentialTradingEnv):
         )
 
         return {"executed": True, "side": side, "fee_paid": fee, "liquidated": False}
-
-    def close(self, *, raise_if_closed: bool = True):
-        """Clean up resources.
-
-        ``raise_if_closed`` is keyword-only on ``EnvBase.close``. ``TransformedEnv``
-        and the collector forward it.
-        """
-        super().close(raise_if_closed=raise_if_closed)

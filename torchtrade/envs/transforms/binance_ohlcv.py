@@ -119,7 +119,7 @@ class BinanceOHLCVTransform(Transform):
         raise RuntimeError(
             "BinanceOHLCVTransform writes one unbatched observation per reset "
             f"and step, so it cannot serve a batched parent (batch shape "
-            f"{tuple(batch_shape)}). Wrap a single env, not a ParallelEnv."
+            f"{tuple(batch_shape)}). Use it on an unbatched env."
         )
 
     def _attach_observations(self, td: TensorDictBase) -> TensorDictBase:

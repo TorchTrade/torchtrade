@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -98,7 +99,7 @@ def test_private_torchrl_symbol_imports(module, name):
 
 
 def _source(obj) -> str:
-    return inspect.getsource(obj)
+    return textwrap.dedent(inspect.getsource(obj))
 
 
 def _plain_functions(cls) -> dict[str, object]:
@@ -122,18 +123,62 @@ def _plain_functions(cls) -> dict[str, object]:
     return found
 
 
+def _calls_attr(func, attr: str) -> bool:
+    """True when ``func`` contains a call of ``.attr(...)``.
+
+    Comments and strings are not calls, so a leftover mention does not count.
+    """
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr == attr:
+                return True
+    return False
+
+
+def _loads_attr(func, attr: str) -> bool:
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    return any(
+        isinstance(node, ast.Attribute) and node.attr == attr for node in ast.walk(tree)
+    )
+
+
+def _assigns_self_attr(func, attr: str) -> bool:
+    """True when ``func`` assigns ``self.<attr>``. A comment that names it does not."""
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    for node in ast.walk(tree):
+        targets = node.targets if isinstance(node, ast.Assign) else None
+        if isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        if not targets:
+            continue
+        for target in targets:
+            if (
+                isinstance(target, ast.Attribute)
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "self"
+                and target.attr == attr
+            ):
+                return True
+    return False
+
+
 def _other_methods_call(cls, hook: str) -> list[str]:
     """Names of methods on ``cls``, other than ``hook`` itself, that call it."""
-    needle = f"self.{hook}("
     callers = []
     for name, member in _plain_functions(cls).items():
         if name == hook:
             continue
-        try:
-            body = _source(member)
-        except (OSError, TypeError):
-            continue
-        if needle in body:
+        if _calls_attr(member, hook):
             callers.append(name)
     return callers
 
@@ -157,14 +202,12 @@ def test_llm_private_hooks_are_still_called():
     loss = grpo.GRPOLoss
     for hook in ("_compute_policy_objective", "_clip_bounds"):
         assert hasattr(loss, hook), f"GRPOLoss.{hook} was removed"
-    forward = _source(loss.forward)
-    assert "self._compute_policy_objective(" in forward
-    assert "self._clip_bounds" in forward or "_clip_bounds" in _source(
-        loss._compute_policy_objective
-    )
-    cur = _source(loss._get_cur_log_prob)
+    assert _calls_attr(loss.forward, "_compute_policy_objective")
+    assert _loads_attr(loss._compute_policy_objective, "_clip_bounds")
     for hook in ("_get_rlhf_dist", "_get_generic_dist", "_get_sft_dist"):
-        assert f".{hook}(" in cur, f"GRPOLoss._get_cur_log_prob no longer calls {hook}"
+        assert _calls_attr(loss._get_cur_log_prob, hook), (
+            f"GRPOLoss._get_cur_log_prob no longer calls {hook}"
+        )
 
 
 def test_coverage_tracker_can_still_unwrap_via_env():
@@ -176,6 +219,11 @@ def test_coverage_tracker_can_still_unwrap_via_env():
     """
     from torchrl.envs.common import _EnvWrapper
 
-    assert "self._env" in _source(_EnvWrapper.__init__)
-    walker = (REPO / "torchtrade" / "envs" / "transforms" / "coverage_tracker.py").read_text()
-    assert "env._env" in walker
+    assert _assigns_self_attr(_EnvWrapper.__init__, "_env"), (
+        "_EnvWrapper.__init__ no longer assigns self._env"
+    )
+    tracker = (REPO / "torchtrade" / "envs" / "transforms" / "coverage_tracker.py").read_text()
+    tree = ast.parse(textwrap.dedent(tracker))
+    assert any(
+        isinstance(node, ast.Attribute) and node.attr == "_env" for node in ast.walk(tree)
+    ), "CoverageTracker no longer reads ._env"
