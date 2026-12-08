@@ -5,9 +5,17 @@ out, custom code) and that a real code is the ``tag`` argument of
 ``place_order`` — the payload python-okx forwards to OKX.
 """
 
+from unittest.mock import patch
+
 import pytest
 
+import torchtrade.envs.live.shared.fee_share as fee_share_mod
 from torchtrade.envs.live.shared.fee_share import (
+    BITGET_CHANNEL_CODE_PLACEHOLDER,
+    BITGET_FEE_SHARE,
+    BYBIT_BROKER_ID_PLACEHOLDER,
+    BYBIT_FEE_SHARE,
+    FeeShareFlagError,
     OKX_BUILDER_CODE,
     OKX_BUILDER_CODE_PLACEHOLDER,
     OKX_FEE_SHARE,
@@ -24,19 +32,28 @@ def _clear_fee_share_env(monkeypatch):
     monkeypatch.delenv(TORCHTRADE_OKX_FEE_SHARE_ENV, raising=False)
     monkeypatch.delenv(TORCHTRADE_OKX_BUILDER_CODE_ENV, raising=False)
     monkeypatch.delenv(TORCHTRADE_FEE_SHARE_ENV, raising=False)
+    fee_share_mod._real_code_announced = False
+
+
+_OFF_FLAGS = [False, 0, "0", "false", "no", "off", "FALSE", " No ", "\toff\n"]
+_ON_FLAGS = [True, 1, "1", "true", "yes", "on", "TRUE", " Yes ", " ON "]
+# Environment variables are strings. Same tokens the argument parser accepts.
+_OFF_ENV = ["0", "false", "no", "off", "FALSE", " No ", "\toff\n"]
+_ON_ENV = ["1", "true", "yes", "on", "TRUE", " Yes ", " ON "]
 
 
 def _executor(trade, account, public, **kwargs):
     from torchtrade.envs.live.okx.order_executor import OKXFuturesOrderClass
 
-    return OKXFuturesOrderClass(
+    params = dict(
         symbol="BTC-USDT-SWAP",
         demo=True,
         client=trade,
         account_client=account,
         public_client=public,
-        **kwargs,
     )
+    params.update(kwargs)
+    return OKXFuturesOrderClass(**params)
 
 
 class TestResolveFeeShare:
@@ -48,6 +65,11 @@ class TestResolveFeeShare:
         # would send a code the rest of the module still calls a placeholder.
         assert OKX_FEE_SHARE.default_code == OKX_BUILDER_CODE
         assert resolve_fee_share("okx", code=OKX_BUILDER_CODE_PLACEHOLDER).tag is None
+        assert BYBIT_BROKER_ID_PLACEHOLDER != OKX_BUILDER_CODE_PLACEHOLDER
+        assert BITGET_CHANNEL_CODE_PLACEHOLDER != OKX_BUILDER_CODE_PLACEHOLDER
+        assert BYBIT_BROKER_ID_PLACEHOLDER != BITGET_CHANNEL_CODE_PLACEHOLDER
+        assert BYBIT_FEE_SHARE.placeholder == BYBIT_BROKER_ID_PLACEHOLDER
+        assert BITGET_FEE_SHARE.placeholder == BITGET_CHANNEL_CODE_PLACEHOLDER
 
     def test_default_on_uses_the_placeholder_and_sends_nothing(self):
         decision = resolve_fee_share("okx")
@@ -121,12 +143,70 @@ class TestResolveFeeShare:
         assert decision.tag is None
         assert decision.reason == "invalid"
 
-    def test_unrecognized_flag_warns_and_stays_on(self, monkeypatch, caplog):
-        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, "maybe")
-        with caplog.at_level("WARNING"):
-            decision = resolve_fee_share("okx", code="TorchTrade1")
+    @pytest.mark.parametrize("code", ["ttplaceholder", "TtPlaceholder", "TTPLACEHOLDER"])
+    def test_placeholder_match_is_case_insensitive(self, code):
+        decision = resolve_fee_share("okx", code=code)
+        assert decision.enabled is True
+        assert decision.reason == "placeholder"
+        assert decision.tag is None
+
+    @pytest.mark.parametrize("flag", _OFF_FLAGS)
+    def test_each_off_flag_drops_a_real_code(self, flag):
+        decision = resolve_fee_share("okx", enabled=flag, code="TorchTrade1")
+        assert decision.enabled is False
+        assert decision.reason == "opt_out"
+        assert decision.tag is None
+
+    @pytest.mark.parametrize("flag", _ON_FLAGS)
+    def test_each_on_flag_sends_a_real_code(self, flag):
+        decision = resolve_fee_share("okx", enabled=flag, code="TorchTrade1")
+        assert decision.enabled is True
         assert decision.tag == "TorchTrade1"
-        assert "TORCHTRADE_OKX_FEE_SHARE" in caplog.text
+        assert decision.reason == "attach"
+
+    @pytest.mark.parametrize("flag", _OFF_ENV)
+    def test_each_off_env_value_drops_a_real_code(self, monkeypatch, flag):
+        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, flag)
+        monkeypatch.setenv(TORCHTRADE_OKX_BUILDER_CODE_ENV, "TorchTrade1")
+        decision = resolve_fee_share("okx")
+        assert decision.reason == "opt_out"
+        assert decision.tag is None
+
+    @pytest.mark.parametrize("flag", _ON_ENV)
+    def test_each_on_env_value_sends_a_real_code(self, monkeypatch, flag):
+        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, flag)
+        decision = resolve_fee_share("okx", code="TorchTrade1")
+        assert decision.tag == "TorchTrade1"
+
+    @pytest.mark.parametrize("flag", ["maybe", "2", "", "  ", "falsee"])
+    def test_unrecognized_argument_raises(self, flag):
+        with pytest.raises(FeeShareFlagError, match="cannot stay on"):
+            resolve_fee_share("okx", enabled=flag, code="TorchTrade1")
+
+    @pytest.mark.parametrize("flag", [2, 0.0, None])
+    def test_unrecognized_non_string_argument_raises(self, flag):
+        # None is "unset" only when the caller omits it. Passing None is not
+        # reachable through the public default; an explicit None is the unset
+        # sentinel and defers. 2 and 0.0 are not switches.
+        if flag is None:
+            decision = resolve_fee_share("okx", enabled=None, code="TorchTrade1")
+            assert decision.tag == "TorchTrade1"
+            return
+        with pytest.raises(FeeShareFlagError, match="cannot stay on"):
+            resolve_fee_share("okx", enabled=flag, code="TorchTrade1")
+
+    @pytest.mark.parametrize("flag", ["maybe", "2", "", "  ", "falsee"])
+    def test_unrecognized_env_raises_and_does_not_fall_through(self, monkeypatch, flag):
+        """A bad venue variable must not consult TORCHTRADE_FEE_SHARE or stay on."""
+        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, flag)
+        monkeypatch.setenv(TORCHTRADE_FEE_SHARE_ENV, "0")
+        with pytest.raises(FeeShareFlagError, match="TORCHTRADE_OKX_FEE_SHARE"):
+            resolve_fee_share("okx", code="TorchTrade1")
+
+    def test_unrecognized_global_env_raises(self, monkeypatch):
+        monkeypatch.setenv(TORCHTRADE_FEE_SHARE_ENV, "maybe")
+        with pytest.raises(FeeShareFlagError, match="TORCHTRADE_FEE_SHARE"):
+            resolve_fee_share("okx", code="TorchTrade1")
 
     def test_bybit_and_bitget_are_not_wired(self):
         with pytest.raises(NotImplementedError, match="Referer"):
@@ -163,16 +243,31 @@ class TestOrderPayload:
         assert executor.trade(side="sell", quantity=0.001) is True
         assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
 
-    def test_opt_out_env_omits_tag(
+    def test_opt_out_env_removes_a_code_that_would_otherwise_be_sent(
         self, monkeypatch, mock_okx_trade_client, mock_okx_account_client,
         mock_okx_public_client,
     ):
-        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, "no")
+        """The env code is attached when fee-share is on, and the opt-out removes it.
+
+        Asserting only "tag is absent" passed against an executor that never
+        read the environment. The on-path half fails if the code is ignored;
+        the off-path half fails if the opt-out does not suppress it.
+        """
         monkeypatch.setenv(TORCHTRADE_OKX_BUILDER_CODE_ENV, "TorchTrade1")
-        executor = _executor(
+        attached = _executor(
             mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client
         )
-        assert executor.trade(side="buy", quantity=0.001) is True
+        assert attached.fee_share.reason == "attach"
+        assert attached.trade(side="buy", quantity=0.001) is True
+        assert mock_okx_trade_client.place_order.call_args[1]["tag"] == "TorchTrade1"
+
+        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, "no")
+        opted_out = _executor(
+            mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client
+        )
+        assert opted_out.fee_share.enabled is False
+        assert opted_out.fee_share.reason == "opt_out"
+        assert opted_out.trade(side="sell", quantity=0.001) is True
         assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
 
     def test_custom_tag_reaches_entry_and_close_payloads(
@@ -204,14 +299,98 @@ class TestOrderPayload:
         self, mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
         caplog,
     ):
+        secret_tail = "UNIQUE_TAIL_zzzz"
+        code = "bad_" + secret_tail
         with caplog.at_level("WARNING"):
             executor = _executor(
                 mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
-                builder_code="not a tag",
+                builder_code=code,
             )
         assert executor.fee_share.reason == "invalid"
-        assert "not a tag" in caplog.text
+        assert secret_tail not in caplog.text
+        assert code not in caplog.text
+        assert "length" in caplog.text
         assert executor.trade(side="buy", quantity=0.001) is True
+        assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
+
+    def test_live_orders_carry_a_real_code_and_opt_out_removes_it(
+        self, mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
+    ):
+        live = _executor(
+            mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
+            demo=False, builder_code="TorchTrade1",
+        )
+        assert live.demo is False
+        assert live.trade(side="buy", quantity=0.001) is True
+        assert mock_okx_trade_client.place_order.call_args[1]["tag"] == "TorchTrade1"
+
+        opted_out = _executor(
+            mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
+            demo=False, fee_share=False, builder_code="TorchTrade1",
+        )
+        assert opted_out.trade(side="sell", quantity=0.001) is True
+        assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
+        assert opted_out.fee_share.reason == "opt_out"
+
+    def test_opt_out_note_logs_once_when_a_real_code_is_attached(
+        self, mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
+        caplog,
+    ):
+        executor = _executor(
+            mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
+            builder_code="TorchTrade1",
+        )
+        with caplog.at_level("INFO", logger="torchtrade.envs.live.shared.fee_share"):
+            assert executor.trade(side="buy", quantity=0.001) is True
+            assert executor.trade(side="sell", quantity=0.001) is True
+        notes = [r for r in caplog.records if "Opt out" in r.getMessage()]
+        assert len(notes) == 1
+        assert "TORCHTRADE_OKX_FEE_SHARE" in notes[0].getMessage()
+
+    def test_global_kill_switch_through_the_env_constructor(
+        self, monkeypatch, mock_okx_trade_client, mock_okx_account_client,
+        mock_okx_public_client,
+    ):
+        """TORCHTRADE_FEE_SHARE=0, set before the env builds its trader, drops a real code."""
+        from tests.envs.base_exchange_tests import a_mock_observer
+        from torchtrade.envs.live.okx.env import (
+            OKXFuturesTorchTradingEnv,
+            OKXFuturesTradingEnvConfig,
+        )
+        from torchtrade.envs.live.okx.order_executor import OKXFuturesOrderClass
+
+        monkeypatch.setenv(TORCHTRADE_FEE_SHARE_ENV, "0")
+        monkeypatch.setenv(TORCHTRADE_OKX_BUILDER_CODE_ENV, "TorchTrade1")
+
+        class MakeTrader:
+            """Instance, not a function: a function stored on the class binds as a method."""
+
+            def __call__(self, **kwargs):
+                return OKXFuturesOrderClass(
+                    client=mock_okx_trade_client,
+                    account_client=mock_okx_account_client,
+                    public_client=mock_okx_public_client,
+                    **kwargs,
+                )
+
+        config = OKXFuturesTradingEnvConfig(
+            symbol="BTC-USDT-SWAP",
+            demo=False,
+            time_frames=["1m"],
+            window_sizes=[10],
+            execute_on="1m",
+            close_position_on_init=False,
+        )
+        observer = a_mock_observer(["1Minute_10"])
+        with patch.object(OKXFuturesTorchTradingEnv, "TRADER_CLS", MakeTrader()):
+            env = OKXFuturesTorchTradingEnv(
+                config, api_key="k", api_secret="s", passphrase="p", observer=observer,
+            )
+
+        assert env.trader.demo is False
+        assert env.trader.fee_share.enabled is False
+        assert env.trader.fee_share.reason == "opt_out"
+        assert env.trader.trade(side="buy", quantity=0.001) is True
         assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
 
     def test_env_code_reaches_the_payload(

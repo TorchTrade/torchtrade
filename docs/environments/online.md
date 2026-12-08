@@ -364,7 +364,9 @@ env = BybitFuturesSLTPTorchTradingEnv(
 
     Set your own code with `builder_code` on either OKX config, or `TORCHTRADE_OKX_BUILDER_CODE`. OKX requires 1–16 characters, letters and digits only (`A-Z`, `a-z`, `0-9`), case-sensitive. An empty, placeholder, or invalid code is omitted so it cannot reject the order.
 
-    Opt out with `fee_share=False`, or `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` opts out of every venue. Bybit and Bitget broker codes are not attached. Details and the extension point: `torchtrade/envs/live/shared/fee_share.py`.
+    Opt out with `fee_share=False` (also `0`, `"false"`, `"no"`, `"off"`), or `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` opts out of every venue. An explicit `fee_share=True` in code overrides those environment variables. An unrecognized value raises `FeeShareFlagError` and does not fall through to another switch. Bybit and Bitget broker codes are not attached. Details and the extension point: `torchtrade/envs/live/shared/fee_share.py`.
+
+    OKX issues an AI Builder Code when you submit an application. Commission starts after approval and activation, on the net trading fees of users at VIP 3 or below. `attachAlgoOrds` (bracket TP/SL) has no `tag` field.
 
 ### OKXFuturesTorchTradingEnv
 

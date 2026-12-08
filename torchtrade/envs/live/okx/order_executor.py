@@ -13,7 +13,11 @@ from enum import Enum
 from typing import Dict, List, Optional
 
 from torchtrade.envs.live.okx.utils import normalize_symbol
-from torchtrade.envs.live.shared.fee_share import FeeShareDecision, resolve_fee_share
+from torchtrade.envs.live.shared.fee_share import (
+    FeeShareDecision,
+    announce_real_code_once,
+    resolve_fee_share,
+)
 from torchtrade.envs.core.common import TradeMode
 from torchtrade.envs.core.state import POSITION_UNKNOWN
 from torchtrade.envs.utils.leverage import (
@@ -87,7 +91,7 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
         client=None,
         account_client=None,
         public_client=None,
-        fee_share: Optional[bool] = None,
+        fee_share: Optional[object] = None,
         builder_code: Optional[str] = None,
     ):
         """
@@ -107,7 +111,10 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
             account_client: Optional pre-configured Account client
             public_client: Optional pre-configured PublicData client
             fee_share: Attach the OKX builder tag. None follows the environment,
-                then defaults to on. False omits the tag even when a code is set.
+                then defaults to on. False, 0, and "false"/"no"/"off" (any case,
+                surrounding whitespace ignored) omit the tag even when a code is
+                set. True, 1, and "true"/"yes"/"on" force it on and override an
+                opt-out environment variable. Anything else raises FeeShareFlagError.
             builder_code: OKX ``tag`` value. None follows ``TORCHTRADE_OKX_BUILDER_CODE``,
                 then the built-in placeholder, which is not sent. An empty or
                 invalid code is omitted so the order still places.
@@ -737,6 +744,7 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
         """
         if self.fee_share.tag is not None:
             params["tag"] = self.fee_share.tag
+            announce_real_code_once(self.fee_share.venue)
 
     def set_margin_mode(self, mode: MarginMode) -> bool:
         """

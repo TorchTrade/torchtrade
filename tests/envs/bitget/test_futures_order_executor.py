@@ -125,6 +125,18 @@ class TestBitgetFuturesOrderClass:
         # Should include marginMode in params
         assert "marginMode" in call_args[1]["params"]
 
+    def test_order_call_has_no_broker_field(self, order_executor, mock_ccxt_client):
+        """Bitget fee-share is not wired, so create_order gains no broker field."""
+        assert order_executor.trade(side="buy", quantity=0.001, order_type="market") is True
+        kwargs = mock_ccxt_client.create_order.call_args.kwargs
+        params = kwargs.get("params") or {}
+        forbidden = {
+            "tag", "referer", "Referer", "referral_id", "X-CHANNEL-API-CODE",
+            "channelApiCode", "broker", "brokerId",
+        }
+        assert forbidden.isdisjoint(kwargs), sorted(forbidden & set(kwargs))
+        assert forbidden.isdisjoint(params), sorted(forbidden & set(params))
+
     def test_market_sell_order(self, order_executor, mock_ccxt_client):
         """Test placing a market sell order (short)."""
         success = order_executor.trade(

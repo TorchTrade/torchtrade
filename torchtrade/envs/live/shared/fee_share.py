@@ -31,8 +31,11 @@ been issued a code, so the placeholder is never put on an order:
   order placement.
 
 Replace :data:`OKX_BUILDER_CODE` with the issued code when OKX approves it.
-That value is sent by default. Users opt out with ``fee_share=False`` or
-``TORCHTRADE_OKX_FEE_SHARE=0`` (``TORCHTRADE_FEE_SHARE`` covers every venue).
+That value is sent by default. Users opt out with ``fee_share=False`` (or
+``0`` / ``"false"`` / ``"no"`` / ``"off"``) or ``TORCHTRADE_OKX_FEE_SHARE=0``
+(``TORCHTRADE_FEE_SHARE`` covers every venue). An explicit ``fee_share=True``
+in code overrides an opt-out environment variable. Anything else raises
+:class:`FeeShareFlagError` instead of leaving attribution on.
 
 Not implemented
 ---------------
@@ -60,7 +63,14 @@ logger = logging.getLogger(__name__)
 # Clearly not an OKX-issued code. 13 letters, so it would be a legal `tag` if it
 # were ever sent; it is not sent. Do not point OKX_BUILDER_CODE at this string
 # once a real code exists — comparison with this constant is what suppresses it.
+# The comparison is case-insensitive, so "ttplaceholder" is suppressed too.
 OKX_BUILDER_CODE_PLACEHOLDER = "TTPLACEHOLDER"
+
+# Not issued, and not OKX's sentinel. Bybit and Bitget are not wired, so these
+# values are never attached. They stay distinct so a later venue cannot inherit
+# OKX's placeholder by accident.
+BYBIT_BROKER_ID_PLACEHOLDER = "TTBYBITPLACEHOLDER"
+BITGET_CHANNEL_CODE_PLACEHOLDER = "TTBITGETPLACEHOLDER"
 
 # The code OKX orders use when the caller and the environment leave it unset.
 # Still the placeholder, so nothing is attached. Swap the right-hand side for
@@ -78,8 +88,20 @@ TORCHTRADE_OKX_BUILDER_CODE_ENV = "TORCHTRADE_OKX_BUILDER_CODE"
 # One switch for every venue this module knows. A venue-specific variable wins.
 TORCHTRADE_FEE_SHARE_ENV = "TORCHTRADE_FEE_SHARE"
 
-_ENV_ON = frozenset({"1", "true", "yes", "on"})
-_ENV_OFF = frozenset({"0", "false", "no", "off"})
+_FLAG_ON = frozenset({"1", "true", "yes", "on"})
+_FLAG_OFF = frozenset({"0", "false", "no", "off"})
+
+# First real (non-placeholder) code stamped onto an order logs the opt-out
+# once per process. Later orders stay quiet.
+_real_code_announced = False
+
+
+class FeeShareFlagError(ValueError):
+    """``fee_share`` or its environment variable was not a recognized on/off value.
+
+    Raised instead of leaving fee-share on. A typo must not silently attribute
+    orders.
+    """
 
 
 @dataclass(frozen=True)
@@ -140,8 +162,8 @@ BYBIT_FEE_SHARE = FeeShareSpec(
     implemented=False,
     transport="header",
     field="Referer",
-    placeholder=OKX_BUILDER_CODE_PLACEHOLDER,
-    default_code=OKX_BUILDER_CODE_PLACEHOLDER,
+    placeholder=BYBIT_BROKER_ID_PLACEHOLDER,
+    default_code=BYBIT_BROKER_ID_PLACEHOLDER,
     enabled_env="TORCHTRADE_BYBIT_FEE_SHARE",
     code_env="TORCHTRADE_BYBIT_BROKER_ID",
     pattern=None,
@@ -157,8 +179,8 @@ BITGET_FEE_SHARE = FeeShareSpec(
     implemented=False,
     transport="header",
     field="X-CHANNEL-API-CODE",
-    placeholder=OKX_BUILDER_CODE_PLACEHOLDER,
-    default_code=OKX_BUILDER_CODE_PLACEHOLDER,
+    placeholder=BITGET_CHANNEL_CODE_PLACEHOLDER,
+    default_code=BITGET_CHANNEL_CODE_PLACEHOLDER,
     enabled_env="TORCHTRADE_BITGET_FEE_SHARE",
     code_env="TORCHTRADE_BITGET_CHANNEL_CODE",
     pattern=None,
@@ -175,42 +197,57 @@ FEE_SHARE_SPECS = {
 }
 
 
+def _flag_error(source: str, value: object) -> FeeShareFlagError:
+    accepted = "1, 0, true, false, yes, no, on, off"
+    return FeeShareFlagError(
+        f"Unrecognized fee-share switch {source}={value!r}. "
+        f"Expected {accepted} (case-insensitive, surrounding whitespace ignored), "
+        f"or the booleans True/False and the integers 1/0. "
+        f"Refusing to continue, so fee-share cannot stay on by accident."
+    )
+
+
+def parse_fee_share_flag(value: object, *, source: str) -> bool:
+    """Coerce one fee-share switch. ``None`` is not a value here; callers treat it as unset.
+
+    Off: ``False``, ``0``, ``"0"``, ``"false"``, ``"no"``, ``"off"``.
+    On: ``True``, ``1``, ``"1"``, ``"true"``, ``"yes"``, ``"on"``.
+    Strings are stripped and compared case-insensitively.
+    Anything else raises :class:`FeeShareFlagError`.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        if value == 0:
+            return False
+        if value == 1:
+            return True
+        raise _flag_error(source, value)
+    if isinstance(value, str):
+        token = value.strip().lower()
+        if token in _FLAG_ON:
+            return True
+        if token in _FLAG_OFF:
+            return False
+        raise _flag_error(source, value)
+    raise _flag_error(source, value)
+
+
 def _env_flag(name: str) -> Optional[bool]:
     """Parse a fee-share on/off variable.
 
-    ``None`` when unset, blank, or unrecognized (unrecognized warns and leaves
-    the next source in the chain to decide, which is the default of on).
-    Accepted, case-insensitive: 1/0, true/false, yes/no, on/off.
+    ``None`` only when the variable is absent. A present value, including a
+    blank one, is parsed with :func:`parse_fee_share_flag`. An unrecognized
+    value raises. It does not fall through to a later switch or to the default.
     """
-    raw = os.environ.get(name)
-    if raw is None:
+    if name not in os.environ:
         return None
-    value = raw.strip().lower()
-    if value == "":
-        return None
-    if value in _ENV_ON:
-        return True
-    if value in _ENV_OFF:
-        return False
-    logger.warning(
-        "Ignoring unrecognized %s=%r (expected one of %s). Fee-share stays at its default.",
-        name,
-        raw,
-        ", ".join(sorted(_ENV_ON | _ENV_OFF)),
-    )
-    return None
+    return parse_fee_share_flag(os.environ[name], source=name)
 
 
-def _resolve_enabled(spec: FeeShareSpec, enabled: Optional[bool]) -> bool:
+def _resolve_enabled(spec: FeeShareSpec, enabled: object) -> bool:
     if enabled is not None:
-        if not isinstance(enabled, bool):
-            logger.warning(
-                "%s fee_share must be True, False, or None; ignoring %r.",
-                spec.venue,
-                enabled,
-            )
-        else:
-            return enabled
+        return parse_fee_share_flag(enabled, source=f"{spec.venue} fee_share")
     venue_flag = _env_flag(spec.enabled_env)
     if venue_flag is not None:
         return venue_flag
@@ -257,11 +294,16 @@ def resolve_fee_share(
     * ``TORCHTRADE_FEE_SHARE`` for the on/off flag only. Codes are per venue.
     * Built-in default: on, with that venue's ``default_code``.
 
-    A placeholder, an empty code, an opt-out, or a code that fails the venue
-    pattern resolves to ``tag=None``. Callers must omit the field in that
-    case. This never raises for a bad OKX code: a bad tag must not reject
-    the order. It does raise ``NotImplementedError`` for a venue whose spec
-    is registered but not wired, and ``ValueError`` for an unknown venue.
+    A placeholder (matched case-insensitively), an empty code, an opt-out, or
+    a code that fails the venue pattern resolves to ``tag=None``. Callers must
+    omit the field in that case. A bad OKX *code* does not raise: a bad tag
+    must not reject the order. An unrecognized ``enabled`` value or fee-share
+    environment variable does raise :class:`FeeShareFlagError`, before any
+    order is sent. ``NotImplementedError`` is raised for a venue whose spec is
+    registered but not wired, and ``ValueError`` for an unknown venue.
+
+    An explicit ``enabled=True`` (or another on-value) overrides an opt-out
+    environment variable. ``enabled=None`` leaves the variable in charge.
     """
     spec = FEE_SHARE_SPECS.get(venue)
     if spec is None:
@@ -286,7 +328,7 @@ def resolve_fee_share(
             spec.field,
         )
         return FeeShareDecision(spec.venue, True, None, "empty")
-    if normalized == spec.placeholder:
+    if normalized.casefold() == spec.placeholder.casefold():
         logger.info(
             "%s fee-share is on, but the builder code is still the unapproved "
             "placeholder %s. Orders will omit %s. Set %s to a real code, or "
@@ -300,13 +342,46 @@ def resolve_fee_share(
         return FeeShareDecision(spec.venue, True, None, "placeholder")
     if spec.pattern is None or spec.pattern.fullmatch(normalized) is None:
         logger.warning(
-            "%s builder code %r does not match the venue's format. "
+            "%s builder code does not match the venue's format (%s). "
             "Orders will omit %s so placement is unchanged.",
             spec.venue,
-            normalized,
+            _redacted_code(normalized),
             spec.field,
         )
         return FeeShareDecision(spec.venue, True, None, "invalid")
 
     logger.info("%s orders will include %s=%s.", spec.venue, spec.field, normalized)
     return FeeShareDecision(spec.venue, True, normalized, "attach")
+
+
+def _redacted_code(code: str) -> str:
+    """Length, and a 4-character prefix only when the code is longer than that.
+
+    The rest of an invalid code stays out of the log. Short codes are length-only
+    so a 1–4 character value is not printed in full.
+    """
+    if len(code) <= 4:
+        return f"length {len(code)}"
+    return f"length {len(code)}, prefix {code[:4]!r}"
+
+
+def announce_real_code_once(venue: str) -> None:
+    """Log, once per process, that a real builder code was stamped on an order.
+
+    Says how to opt out. Placeholder and opt-out orders never call this.
+    """
+    global _real_code_announced
+    if _real_code_announced:
+        return
+    _real_code_announced = True
+    spec = FEE_SHARE_SPECS[venue]
+    logger.info(
+        "%s order is carrying a builder code in %s. TorchTrade may receive a "
+        "share of the venue's net fee; you pay the venue's normal fee. "
+        "Opt out with fee_share=False or %s=0. %s=0 opts out of every venue. "
+        "An explicit fee_share=True in code overrides those environment variables.",
+        spec.venue,
+        spec.field,
+        spec.enabled_env,
+        TORCHTRADE_FEE_SHARE_ENV,
+    )
