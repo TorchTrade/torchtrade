@@ -789,7 +789,7 @@ except StopIteration:
 Each exchange requires API keys stored in a `.env` file:
 
 ```bash
-# Alpaca (https://alpaca.markets/signup)
+# Alpaca (https://app.alpaca.markets/signup)
 ALPACA_API_KEY=your_alpaca_api_key
 ALPACA_SECRET_KEY=your_alpaca_secret_key
 

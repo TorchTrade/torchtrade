@@ -4,11 +4,11 @@ This script demonstrates GRPO training on the OneStepTradingEnv environment
 for both spot and futures trading with stop-loss and take-profit support.
 
 Usage:
-    # Futures trading (default)
+    # Default environment (onestep)
     python train.py
 
-    # Spot trading
-    python train.py env=onestep_spot
+    # Explicit selection of examples/online_rl/grpo/env/onestep.yaml
+    python train.py env=onestep
 """
 from __future__ import annotations
 

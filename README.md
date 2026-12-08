@@ -196,7 +196,7 @@ paper-only** — see its entry.
 - **Supported by:** `AlpacaTorchTradingEnv`, `AlpacaSLTPTorchTradingEnv`
 - **Features:** Commission-free crypto spot, paper trading, real-time data
 - **Best for:** crypto spot, algorithmic trading
-- **Get Started:** [Sign up for Alpaca](https://alpaca.markets/signup)
+- **Get Started:** [Sign up for Alpaca](https://app.alpaca.markets/signup)
 
 ---
 
@@ -241,36 +241,29 @@ TorchTrade includes implementations of multiple RL algorithms, all usable across
 ### Run Training Examples
 
 ```bash
-# PPO with default environment (sequential SLTP)
+# PPO with default environment (sequential)
 uv run python examples/online_rl/ppo/train.py
 
-# PPO with different environments (switch via command-line)
-uv run python examples/online_rl/ppo/train.py env=sequential_futures
-uv run python examples/online_rl/ppo/train.py env=onestep_futures
-uv run python examples/online_rl/ppo/train.py env=sequential_spot
+# PPO with a different environment (switch via command-line)
+uv run python examples/online_rl/ppo/train.py env=sequential_sltp
 
-# GRPO with default (one-step futures)
-uv run python examples/online_rl/grpo/train.py
-
-# GRPO with spot trading
-uv run python examples/online_rl/grpo/train.py env=onestep_spot
+# GRPO with default environment (onestep)
+uv run python examples/online_rl/grpo/train.py env=onestep
 
 # Customize with Hydra overrides
 uv run python examples/online_rl/ppo/train.py \
-    env=sequential_futures \
+    env=sequential \
     env.symbol="ETH/USD" \
-    env.leverage=10 \
+    env.leverage=5 \
+    env.action_levels='[-1.0,0.0,1.0]' \
     optim.lr=1e-4 \
     loss.gamma=0.95
 ```
 
 **Available environment configs** (`env=<name>`):
-- `sequential_spot` - Basic spot trading
-- `sequential_futures` - Basic futures trading
-- `sequential_sltp` - Spot with bracket orders
-- `sequential_futures_sltp` - Futures with bracket orders
-- `onestep_spot` - Contextual bandit (spot)
-- `onestep_futures` - Contextual bandit (futures)
+- `sequential` (PPO, `examples/online_rl/ppo/env/`) - Basic sequential trading
+- `sequential_sltp` (PPO) - Sequential with bracket orders
+- `onestep` (GRPO, `examples/online_rl/grpo/env/`) - One-step trading
 
 See **[Examples Documentation](https://torchtrade.github.io/torchtrade/examples/)** for all available examples.
 
@@ -544,7 +537,7 @@ TorchTrade uses Hydra for configuration management with a defaults list pattern:
 ```yaml
 # examples/online_rl/ppo/config.yaml
 defaults:
-  - env: sequential_sltp  # Load environment config
+  - env: sequential  # Load environment config
   - _self_
 
 collector:
@@ -563,7 +556,7 @@ loss:
 ```
 
 ```yaml
-# examples/online_rl/env/sequential_sltp.yaml
+# examples/online_rl/ppo/env/sequential_sltp.yaml
 env:
   name: SequentialTradingEnvSLTP
   leverage: 1
@@ -580,12 +573,13 @@ Override from command line:
 
 ```bash
 # Switch environment entirely
-uv run python examples/online_rl/ppo/train.py env=sequential_futures
+uv run python examples/online_rl/ppo/train.py env=sequential_sltp
 
 # Override specific parameters
 uv run python examples/online_rl/ppo/train.py \
     env.symbol="ETH/USD" \
-    env.leverage=10 \
+    env.leverage=5 \
+    env.action_levels='[-1.0,0.0,1.0]' \
     optim.lr=1e-4 \
     loss.gamma=0.95
 ```
