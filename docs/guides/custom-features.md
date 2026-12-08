@@ -1,3 +1,7 @@
+---
+description: "Add technical indicators and auxiliary columns to TorchTrade market observations."
+---
+
 # Feature Engineering
 
 TorchTrade allows you to add custom technical indicators and features to your market observations. This guide shows you how to preprocess your OHLCV data with custom features before it's fed to your policy.
@@ -370,7 +374,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
 | Library | Indicators | Installation | Best For |
 |---------|-----------|--------------|----------|
 | **[ta](https://github.com/bukosabino/ta)** | 40+ | `pip install ta` | Standard indicators, easy API |
-| **[pandas-ta](https://github.com/twopirllc/pandas-ta)** | 130+ | `pip install pandas-ta` | Comprehensive collection |
+| **[pandas-ta-classic](https://github.com/xgboosted/pandas-ta-classic)** | 130+ | `pip install pandas-ta-classic` | Comprehensive collection |
 | **[TA-Lib](https://github.com/mrjbq7/ta-lib)** | 150+ | `pip install TA-Lib` | Performance, industry standard |
 | **[sklearn](https://scikit-learn.org/)** | N/A | `pip install scikit-learn` | Feature scaling, normalization |
 

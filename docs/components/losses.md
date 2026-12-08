@@ -1,3 +1,7 @@
+---
+description: "Trading loss modules on TorchRL's LossModule: DGLoss, GroupRelativePGLoss, SAOLoss, and CTRL."
+---
+
 # Loss Functions
 
 TorchTrade provides specialized loss functions for training RL trading agents, built on TorchRL's `LossModule` interface.
@@ -216,4 +220,4 @@ for batch in collector:
 
 - [Examples](../examples/index.md) - Training scripts using these losses
 - [Environments](../environments/offline.md) - Compatible environment types
-- [TorchRL Objectives](https://pytorch.org/rl/reference/objectives.html) - Built-in PPO, DQN, SAC, IQL losses
+- [TorchRL Objectives](https://docs.pytorch.org/rl/stable/reference/objectives.html) - Built-in PPO, DQN, SAC, IQL losses

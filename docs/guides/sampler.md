@@ -1,3 +1,7 @@
+---
+description: "How the multi-timeframe sampler builds observations and keeps them free of lookahead bias."
+---
+
 # Understanding the Sampler
 
 The `MarketDataObservationSampler` (found in `torchtrade/envs/offline/infrastructure/sampler.py`) handles multi-timeframe data sampling in TorchTrade's offline environments. It resamples high-frequency data (1-minute bars) to multiple timeframes and creates synchronized observation windows while preventing lookahead bias. This allows RL agents to observe market patterns across different time scales simultaneously, from short-term momentum to long-term trends.
@@ -152,8 +156,9 @@ minute 14):
 **Why This Matters**: the boundary is the instant the trade fills, not the bar's label.
 Bounding on the label looks safer but is not — it withholds data the agent demonstrably
 already has, because the `execute_on` window's own close is the execution price. Before
-#282, timeframes finer than `execute_on` were bounded on the label and so lagged the rest
-of the observation by up to a full execution bar.
+[#282](https://github.com/TorchTrade/torchtrade/issues/282), timeframes finer than
+`execute_on` were bounded on the label and so lagged the rest of the observation by up
+to a full execution bar.
 
 **Implementation Detail**:
 

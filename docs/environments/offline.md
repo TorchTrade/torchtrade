@@ -1,3 +1,7 @@
+---
+description: "Backtest on historical data with sequential, stop-loss/take-profit, one-step, and portfolio trading environments."
+---
+
 # Offline Environments
 
 Offline environments are designed for **training on historical data** (backtesting). These are not "offline RL" methods like CQL or IQL, but rather environments that use pre-collected market data instead of live exchange APIs. For deploying trained policies to real exchanges, see [Online Environments](online.md).
@@ -193,8 +197,8 @@ Extends `SequentialTradingEnv` with **bracket order risk management**. Supports 
 
 Short actions **mirror** their long counterpart: action *k* short carries the same risk
 and reward as action *k* long, with the stop above entry and the target below. Before
-#279 the levels were swapped rather than negated, so short *k* carried long *k*'s risk
-and reward exchanged. The action-space size is unchanged either way, so a checkpoint
+[#279](https://github.com/TorchTrade/torchtrade/issues/279) the levels were swapped
+rather than negated, so short *k* carried long *k*'s risk and reward exchanged. The action-space size is unchanged either way, so a checkpoint
 trained before that fix loads without complaint. **Retrain rather than reload.**
 
 ```python

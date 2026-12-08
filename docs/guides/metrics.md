@@ -1,3 +1,7 @@
+---
+description: "Sharpe, Sortino, Calmar, drawdown, and win-rate metrics computed from episode history."
+---
+
 # Performance Metrics
 
 TorchTrade provides a comprehensive set of trading performance metrics to evaluate agent performance. These metrics help assess risk-adjusted returns, drawdown characteristics, and trading efficiency.

@@ -1,3 +1,7 @@
+---
+description: "Training scripts for PPO, DQN, IQL, GRPO, DSAC, and LLM actors, laid out like TorchRL's SOTA implementations."
+---
+
 # Examples
 
 TorchTrade provides a collection of example training scripts to help you get started. These examples are designed for **inspiration and learning** - use them as starting points to build your own custom training pipelines.

@@ -1,3 +1,7 @@
+---
+description: "Observation transforms for dataset coverage, Chronos time-series embeddings, and timestamps."
+---
+
 # Transforms
 
 TorchRL transforms are composable modules that modify environment observations, rewards, or actions. TorchTrade extends TorchRL's transform system with domain-specific transforms for trading.
@@ -120,6 +124,6 @@ dt = datetime.fromtimestamp(td["timestamp"])
 
 ## See Also
 
-- [TorchRL Transforms](https://pytorch.org/rl/reference/envs.html#transforms) - Built-in transforms (VecNorm, ActionMask, etc.)
+- [TorchRL Transforms](https://docs.pytorch.org/rl/stable/reference/envs_transforms.html) - Built-in transforms (VecNorm, ActionMask, etc.)
 - [Feature Engineering](../guides/custom-features.md) - Manual feature engineering
 - [Example: PPO + Chronos](../examples/index.md) - Training with Chronos embeddings

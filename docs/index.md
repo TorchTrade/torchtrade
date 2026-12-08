@@ -1,5 +1,12 @@
+---
+description: "Reinforcement learning environments for algorithmic trading, built on TorchRL. Offline backtesting, live exchanges, and LLM actors."
+social:
+  cards_layout_options:
+    title: Algorithmic trading on TorchRL
+---
+
 <p align="center">
-  <img src="images/torchtrade_white.png" alt="TorchTrade" width="250">
+  <img src="images/torchtrade_white.png" alt="TorchTrade logo" width="250">
 </p>
 
 # TorchTrade Documentation
@@ -31,7 +38,7 @@ TorchTrade provides modular environments for both live trading with major exchan
 - **[Offline Environments](environments/offline.md)** - Backtesting with historical data
     - SequentialTradingEnv, SequentialTradingEnvSLTP, OneStepTradingEnv
 - **[Online Environments](environments/online.md)** - Live trading with exchange APIs
-    - Alpaca, Binance, Bitget integrations
+    - Alpaca, Binance, Bitget, Bybit, and OKX (Polymarket is paper-only)
 
 ### Components
 - **[Loss Functions](components/losses.md)** - Training objectives ([GroupRelativePGLoss](https://github.com/TorchTrade/torchtrade/blob/main/torchtrade/losses/group_relative_pg_loss.py), [CTRLLoss](https://github.com/TorchTrade/torchtrade/blob/main/torchtrade/losses/ctrl.py), [CTRLPPOLoss](https://github.com/TorchTrade/torchtrade/blob/main/torchtrade/losses/ctrl.py))
@@ -42,6 +49,7 @@ TorchTrade provides modular environments for both live trading with major exchan
 - **[Feature Engineering](guides/custom-features.md)** - Add technical indicators and features
 - **[Reward Functions](guides/reward-functions.md)** - Design reward functions for your strategy
 - **[Performance Metrics](guides/metrics.md)** - Evaluate and customize trading performance metrics
+- **[LLM Fine-tuning](guides/llm-grpo-training.md)** - Fine-tune a local LLM actor with GRPO or SAO
 
 ## Key Features
 
@@ -102,6 +110,11 @@ The single-asset environments support both spot and futures trading via config (
 | **BinanceFuturesSLTPTorchTradingEnv** | Binance | ✅ | ✅ | ✅ |
 | **BitgetFuturesTorchTradingEnv** | Bitget | ✅ | ✅ | ❌ |
 | **BitgetFuturesSLTPTorchTradingEnv** | Bitget | ✅ | ✅ | ✅ |
+| **BybitFuturesTorchTradingEnv** | Bybit | ✅ | ✅ | ❌ |
+| **BybitFuturesSLTPTorchTradingEnv** | Bybit | ✅ | ✅ | ✅ |
+| **OKXFuturesTorchTradingEnv** | OKX | ✅ | ✅ | ❌ |
+| **OKXFuturesSLTPTorchTradingEnv** | OKX | ✅ | ✅ | ✅ |
+| **PolymarketBetEnv** | Polymarket (paper-only) | ❌ | ❌ | ❌ |
 
 ## Next Steps
 

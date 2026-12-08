@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://torchtrade.github.io/torchtrade.io/index.html">
+  <a href="https://torchtrade.github.io/torchtrade.io/">
     <img src="https://img.shields.io/badge/Website-torchtrade.io-blueviolet.svg" alt="Website">
   </a>
 
@@ -39,8 +39,8 @@ TorchTrade provides modular environments for both live trading with major exchan
 - 🔮 **Pretrained Encoder Transforms** - Foundation model embeddings for time series
 - 📦 **Ready-to-Use Datasets** - Pre-processed OHLCV data at [HuggingFace/Torch-Trade](https://huggingface.co/Torch-Trade)
 - 📈 **Research to Production** - Same code for backtesting and live deployment
-- 🛠️ **[Claude Code Agents](https://code.claude.com/docs/en/sub-agents)** - Pre-built AI coding agents for developing and extending TorchTrade ([available on our website](https://torchtrade.github.io/torchtrade.io/index.html))
-- 📝 **Research Articles** - In-depth articles on RL trading strategies and framework design ([get here](https://torchtrade.github.io/torchtrade.io/index.html))
+- 🛠️ **[Claude Code Agents](https://code.claude.com/docs/en/sub-agents)** - Pre-built AI coding agents for developing and extending TorchTrade ([available on our website](https://torchtrade.github.io/torchtrade.io/))
+- 📝 **Research Articles** - In-depth articles on RL trading strategies and framework design ([get here](https://torchtrade.github.io/torchtrade.io/))
 
 > **⚠️ Work in Progress:** TorchTrade is under active development. We continuously add new features, improvements, and optimizations. Expect API changes, new environments, and enhanced functionality in future releases.
 
@@ -48,7 +48,7 @@ TorchTrade provides modular environments for both live trading with major exchan
 
 ## 📚 Website & Documentation
 
-🌐 **[TorchTrade Website](https://torchtrade.github.io/torchtrade.io/index.html)** — Landing page with overview, features, Claude Code agents, and research articles
+🌐 **[TorchTrade Website](https://torchtrade.github.io/torchtrade.io/)** — Landing page with overview, features, Claude Code agents, and research articles
 
 📖 **[TorchTrade Documentation](https://torchtrade.github.io/torchtrade/)** — Comprehensive guides, tutorials, and API reference
 
