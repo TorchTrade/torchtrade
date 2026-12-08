@@ -497,6 +497,10 @@ class OneStepTradingEnv(SequentialTradingEnvSLTP):
         self.sampler.seek(bar_index - 1)
         return self.reset()
 
-    def close(self):
-        """Clean up resources."""
+    def close(self, *, raise_if_closed: bool = True):
+        """Clean up resources.
+
+        ``raise_if_closed`` is keyword-only on ``EnvBase.close``. ``TransformedEnv``
+        and the collector forward it, so a bare ``close(self)`` raises TypeError.
+        """
         pass

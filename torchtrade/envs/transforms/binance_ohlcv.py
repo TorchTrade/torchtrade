@@ -156,8 +156,13 @@ class BinanceOHLCVTransform(Transform):
         for tf, window in zip(
             self.observer.time_frames, self.observer.window_sizes, strict=True
         ):
+            # Leading dims are the composite's batch (empty when unbatched).
+            # TorchRL 0.15 requires them to match; see ChronosEmbeddingTransform.
             observation_spec.set(
                 self._key(tf, window),
-                Unbounded(shape=(window, self._n_features), dtype=torch.float32),
+                Unbounded(
+                    shape=observation_spec.shape + (window, self._n_features),
+                    dtype=torch.float32,
+                ),
             )
         return observation_spec
