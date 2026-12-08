@@ -399,7 +399,7 @@ Located in `examples/transforms/`:
 
 ## Running Examples
 
-All examples use Hydra for configuration management with centralized environment configs:
+All examples use Hydra for configuration management with per-example environment configs:
 
 ```bash
 # Run with default configuration (sequential, spot, 1Hour)
