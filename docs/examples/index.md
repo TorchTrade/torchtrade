@@ -407,7 +407,8 @@ uv run python examples/online_rl/ppo/train.py
 
 # Switch environment via CLI
 uv run python examples/online_rl/ppo/train.py env=sequential_sltp
-uv run python examples/online_rl/ppo/train.py env=onestep
+# onestep is the GRPO env config, not a PPO one
+uv run python examples/online_rl/grpo/train.py env=onestep
 
 # Configure for futures trading
 uv run python examples/online_rl/ppo/train.py \
