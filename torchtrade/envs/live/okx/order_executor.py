@@ -13,6 +13,11 @@ from enum import Enum
 from typing import Dict, List, Optional
 
 from torchtrade.envs.live.okx.utils import normalize_symbol
+from torchtrade.envs.live.shared.fee_share import (
+    FeeShareDecision,
+    announce_real_code_once,
+    resolve_fee_share,
+)
 from torchtrade.envs.core.common import TradeMode
 from torchtrade.envs.core.state import POSITION_UNKNOWN
 from torchtrade.envs.utils.leverage import (
@@ -63,6 +68,13 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
     - Market orders
     - Bracket orders with stop-loss and take-profit (via attachAlgoOrds)
     - Demo and production modes
+    - Optional OKX builder-code attribution on the order ``tag`` field
+
+    Fee-share is on by default and reads ``TORCHTRADE_OKX_BUILDER_CODE`` /
+    ``TORCHTRADE_OKX_FEE_SHARE`` (or ``TORCHTRADE_FEE_SHARE``). The built-in
+    code is an unapproved placeholder and is not sent, so orders stay
+    unchanged until a real code is configured. A bad code is dropped rather
+    than attached. See ``torchtrade.envs.live.shared.fee_share``.
     """
 
     def __init__(
@@ -79,6 +91,8 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
         client=None,
         account_client=None,
         public_client=None,
+        fee_share: Optional[object] = None,
+        builder_code: Optional[str] = None,
     ):
         """
         Initialize the OKXFuturesOrderClass.
@@ -96,6 +110,14 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
             client: Optional pre-configured Trade client for dependency injection
             account_client: Optional pre-configured Account client
             public_client: Optional pre-configured PublicData client
+            fee_share: Attach the OKX builder tag. None follows the environment,
+                then defaults to on. False, 0, and "false"/"no"/"off" (any case,
+                surrounding whitespace ignored) omit the tag even when a code is
+                set. True, 1, and "true"/"yes"/"on" force it on and override an
+                opt-out environment variable. Anything else raises FeeShareFlagError.
+            builder_code: OKX ``tag`` value. None follows ``TORCHTRADE_OKX_BUILDER_CODE``,
+                then the built-in placeholder, which is not sent. An empty or
+                invalid code is omitted so the order still places.
         """
         self.symbol = normalize_symbol(symbol)
         self.trade_mode = trade_mode
@@ -104,6 +126,12 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
         self.margin_mode = margin_mode
         self.position_mode = position_mode
         self.last_order_id = None
+        # Resolved once: the tag is a session choice, not something an order
+        # re-reads from the environment. Demo and live share the decision.
+        # OKX's own guide says to try attribution in demo trading first.
+        self.fee_share: FeeShareDecision = resolve_fee_share(
+            "okx", enabled=fee_share, code=builder_code
+        )
         self._lot_size_cache: Optional[Dict[str, float]] = None
         self._lot_size_decimals: int = 3  # Default; updated from instrument data
         self._tick_size: Optional[float] = None
@@ -342,6 +370,7 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
                     algo_ord["slOrdPx"] = "-1"
                 params["attachAlgoOrds"] = [algo_ord]
 
+            self._stamp_broker_tag(params)
             response = self.client.place_order(**params)
 
             code = response.get("code", "-1")
@@ -681,6 +710,7 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
                 if self.position_mode == PositionMode.LONG_SHORT:
                     params["posSide"] = pos_side
 
+                self._stamp_broker_tag(params)
                 response = self.client.place_order(**params)
                 code = response.get("code", "-1")
                 if str(code) != "0":
@@ -705,6 +735,16 @@ class OKXFuturesOrderClass(ExecutorHelpersMixin, TickSizeMixin):
                 pass
             logger.error(f"Error closing position: {e}")
             return False
+
+    def _stamp_broker_tag(self, params: dict) -> None:
+        """Add OKX ``tag`` only when fee-share resolved to a real code.
+
+        ``None`` leaves the key off. python-okx then sends ``tag=""``, which is
+        the body this executor has always produced and which OKX accepts.
+        """
+        if self.fee_share.tag is not None:
+            params["tag"] = self.fee_share.tag
+            announce_real_code_once(self.fee_share.venue)
 
     def set_margin_mode(self, mode: MarginMode) -> bool:
         """

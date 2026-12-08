@@ -4048,7 +4048,12 @@ assert len(_ALL_FUTURES_CONFIGS) == 8, [c.__name__ for c in _ALL_FUTURES_CONFIGS
 # Venue surface: what a plain config is still allowed to declare for itself. `margin_mode`
 # is a DIFFERENT enum CLASS per venue, so there is no one type to hoist -- hoisting it
 # would need `Any`, which is how the okx default slipped from ISOLATED to CROSS.
-_PLAIN_VENUE_FIELDS = {"symbol", "margin_mode", "position_mode", "product_type"}
+# fee_share / builder_code are OKX's order-tag surface. The set is "may declare",
+# so the other venues stay on their previous fields.
+_PLAIN_VENUE_FIELDS = {
+    "symbol", "margin_mode", "position_mode", "product_type",
+    "fee_share", "builder_code",
+}
 
 
 @pytest.mark.parametrize("config_cls", PLAIN_CONFIGS)
@@ -4897,7 +4902,8 @@ def test_no_venue_redeclares_the_account_state_contract(env_cls):
     ("bybit",   ["trader", "observer"], {"client"},
      {"position_mode": "one_way"}),
     ("okx",     ["trader", "observer"], set(),
-     {"position_mode": "one_way", "passphrase": "PASS"}),
+     {"position_mode": "one_way", "passphrase": "PASS",
+      "fee_share": None, "builder_code": None}),
 ], ids=["binance", "bitget", "bybit", "okx"])
 def test_init_trading_clients_wires_each_venue_as_before(
     venue, expect_order, observer_extras, trader_extras
@@ -4934,6 +4940,8 @@ def test_init_trading_clients_wires_each_venue_as_before(
         symbol="X", time_frames=["1m"], window_sizes=[10], demo=True,
         leverage=5, margin_mode="isolated", position_mode="one_way",
         product_type="COIN-FUTURES", trade_mode="fractional",
+        # OKX reads these. None means "defer to the fee-share environment".
+        fee_share=None, builder_code=None,
     )
     env._feature_preprocessing_fn = None
     env._passphrase = env._api_passphrase = "PASS"

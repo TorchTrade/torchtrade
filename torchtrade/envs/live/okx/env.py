@@ -1,6 +1,6 @@
 """OKX Futures TorchRL trading environment with fractional position sizing."""
 from dataclasses import dataclass
-from typing import Optional, Callable, Dict
+from typing import Optional, Callable, Dict, Union
 
 
 from torchtrade.envs.live.okx.observation import OKXObservationClass
@@ -21,6 +21,15 @@ class OKXFuturesTradingEnvConfig(BaseFuturesTradingConfig):
     symbol: str = "BTC-USDT-SWAP"
     margin_mode: MarginMode = MarginMode.ISOLATED
     position_mode: PositionMode = PositionMode.NET
+
+    # None follows TORCHTRADE_OKX_FEE_SHARE, then TORCHTRADE_FEE_SHARE, then on.
+    # False, 0, "false", "no", and "off" omit the OKX order tag. True, 1, "true",
+    # "yes", and "on" force it on and override an opt-out environment variable.
+    # Any other value raises FeeShareFlagError. The built-in code is an unapproved
+    # placeholder and is not sent; set builder_code or TORCHTRADE_OKX_BUILDER_CODE
+    # to attach a real one. See torchtrade.envs.live.shared.fee_share.
+    fee_share: Optional[Union[bool, int, str]] = None
+    builder_code: Optional[str] = None
 
     _normalize_timeframes = staticmethod(normalize_okx_timeframe_config)
 

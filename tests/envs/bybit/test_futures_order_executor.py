@@ -63,6 +63,16 @@ class TestBybitFuturesOrderClass:
         assert call_kwargs["orderType"] == "Market"
         assert call_kwargs["qty"] == "0.001"
 
+    def test_order_call_has_no_broker_field(self, order_executor, mock_pybit_client):
+        """Bybit fee-share is not wired, so place_order gains no broker field."""
+        assert order_executor.trade(side="buy", quantity=0.001, order_type="market") is True
+        kwargs = mock_pybit_client.place_order.call_args.kwargs
+        forbidden = {
+            "tag", "referer", "Referer", "referral_id", "referralId",
+            "X-Referer", "brokerId", "broker_id",
+        }
+        assert forbidden.isdisjoint(kwargs), sorted(forbidden & set(kwargs))
+
     def test_bracket_order_with_tp_sl(self, order_executor, mock_pybit_client):
         """Test placing bracket order with take profit and stop loss."""
         success = order_executor.trade(

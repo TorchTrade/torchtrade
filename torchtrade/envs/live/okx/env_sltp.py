@@ -1,7 +1,7 @@
 """OKX Futures TorchRL trading environment with Stop Loss and Take Profit."""
 from torchtrade.envs.live.shared.sltp_config import BaseFuturesSLTPConfig
 from dataclasses import dataclass
-from typing import Optional, Callable
+from typing import Optional, Callable, Union
 
 
 from torchtrade.envs.live.okx.observation import OKXObservationClass
@@ -27,6 +27,12 @@ class OKXFuturesSLTPTradingEnvConfig(BaseFuturesSLTPConfig):
     # Trading parameters
     margin_mode: MarginMode = MarginMode.ISOLATED
     position_mode: PositionMode = PositionMode.NET
+
+    # Same fee-share fields as OKXFuturesTradingEnvConfig. None defers to the
+    # environment. True overrides an opt-out environment variable. An unrecognized
+    # value raises. The placeholder code is not sent. See fee_share.py.
+    fee_share: Optional[Union[bool, int, str]] = None
+    builder_code: Optional[str] = None
 
     _normalize_timeframes = staticmethod(normalize_okx_timeframe_config)
 
