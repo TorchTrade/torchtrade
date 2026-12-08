@@ -9,6 +9,7 @@ This guide will help you install TorchTrade and run your first trading environme
 ## Prerequisites
 
 - Python 3.11 or higher
+- PyTorch 2.11 or higher
 - CUDA (optional, for GPU acceleration)
 - [UV](https://docs.astral.sh/uv/) - Fast Python package installer
 

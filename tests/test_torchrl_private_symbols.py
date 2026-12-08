@@ -13,6 +13,8 @@ import, and it is not part of the public surface.
 from __future__ import annotations
 
 import ast
+import inspect
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -96,24 +98,132 @@ def test_private_torchrl_symbol_imports(module, name):
     assert getattr(imported, name) is not None
 
 
-def test_llm_private_hooks_the_wrappers_override_still_exist():
-    """ChunkedTransformersWrapper and the vLLM subclass override these. A rename
-    leaves the override in place and silently runs the stock path."""
+def _source(obj) -> str:
+    return textwrap.dedent(inspect.getsource(obj))
+
+
+def _plain_functions(cls) -> dict[str, object]:
+    """Functions on the MRO without invoking descriptors.
+
+    ``inspect.getmembers`` evaluates properties, and ``vLLMWrapper`` has one
+    that imports vllm.
+    """
+    found: dict[str, object] = {}
+    for base in cls.__mro__:
+        for name, member in base.__dict__.items():
+            if name in found:
+                continue
+            func = member
+            if isinstance(member, (staticmethod, classmethod)):
+                func = member.__func__
+            elif isinstance(member, property):
+                continue
+            if inspect.isfunction(func):
+                found[name] = func
+    return found
+
+
+def _calls_attr(func, attr: str) -> bool:
+    """True when ``func`` contains a call of ``.attr(...)``.
+
+    Comments and strings are not calls, so a leftover mention does not count.
+    """
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr == attr:
+                return True
+    return False
+
+
+def _loads_attr(func, attr: str) -> bool:
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    return any(
+        isinstance(node, ast.Attribute) and node.attr == attr for node in ast.walk(tree)
+    )
+
+
+def _assigns_self_attr(func, attr: str) -> bool:
+    """True when ``func`` assigns ``self.<attr>``. A comment that names it does not."""
+    try:
+        tree = ast.parse(_source(func))
+    except (OSError, TypeError, SyntaxError):
+        return False
+    for node in ast.walk(tree):
+        targets = node.targets if isinstance(node, ast.Assign) else None
+        if isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        if not targets:
+            continue
+        for target in targets:
+            if (
+                isinstance(target, ast.Attribute)
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "self"
+                and target.attr == attr
+            ):
+                return True
+    return False
+
+
+def _other_methods_call(cls, hook: str) -> list[str]:
+    """Names of methods on ``cls``, other than ``hook`` itself, that call it."""
+    callers = []
+    for name, member in _plain_functions(cls).items():
+        if name == hook:
+            continue
+        if _calls_attr(member, hook):
+            callers.append(name)
+    return callers
+
+
+def test_llm_private_hooks_are_still_called():
+    """The wrappers override these hooks. Existence is not enough: if the caller
+    stops invoking them, the override sits unused and the stock path runs."""
     llm = pytest.importorskip("torchrl.modules.llm")
-    expected = {
-        "vLLMWrapper": ("_call_generate", "_get_wrapper_specific_kwargs"),
-        "TransformersWrapper": (
-            "_get_rlhf_dist",
-            "_get_generic_dist",
-            "_get_sft_dist",
-        ),
-    }
-    for cls_name, hooks in expected.items():
-        cls = getattr(llm, cls_name)
-        missing = [hook for hook in hooks if not hasattr(cls, hook)]
-        assert not missing, f"{cls_name} no longer has {missing}"
+    # These two are called by the wrapper itself. The dist hooks are the
+    # implementations; GRPOLoss._get_cur_log_prob is what invokes them.
+    wrapper = llm.vLLMWrapper
+    for hook in ("_call_generate", "_get_wrapper_specific_kwargs"):
+        assert hasattr(wrapper, hook), f"vLLMWrapper.{hook} was removed"
+        assert _other_methods_call(wrapper, hook), f"vLLMWrapper no longer calls {hook}"
+    transformers = llm.TransformersWrapper
+    for hook in ("_get_rlhf_dist", "_get_generic_dist", "_get_sft_dist"):
+        assert hasattr(transformers, hook), f"TransformersWrapper.{hook} was removed"
 
     grpo = pytest.importorskip("torchrl.objectives.llm.grpo")
+    assert hasattr(grpo, "GRPOLossOutput")
+    loss = grpo.GRPOLoss
     for hook in ("_compute_policy_objective", "_clip_bounds"):
-        assert hasattr(grpo.GRPOLoss, hook), f"GRPOLoss.{hook} was removed"
-        assert hasattr(grpo, "GRPOLossOutput")
+        assert hasattr(loss, hook), f"GRPOLoss.{hook} was removed"
+    assert _calls_attr(loss.forward, "_compute_policy_objective")
+    assert _loads_attr(loss._compute_policy_objective, "_clip_bounds")
+    for hook in ("_get_rlhf_dist", "_get_generic_dist", "_get_sft_dist"):
+        assert _calls_attr(loss._get_cur_log_prob, hook), (
+            f"GRPOLoss._get_cur_log_prob no longer calls {hook}"
+        )
+
+
+def test_coverage_tracker_can_still_unwrap_via_env():
+    """``CoverageTracker._get_base_env`` walks ``env._env``. That attribute is
+    not an import, so the import scan above does not see it.
+
+    TorchRL writes it on ``_EnvWrapper`` (gym-style wrappers). ``TransformedEnv``
+    uses ``base_env`` instead, which the same walker checks second.
+    """
+    from torchrl.envs.common import _EnvWrapper
+
+    assert _assigns_self_attr(_EnvWrapper.__init__, "_env"), (
+        "_EnvWrapper.__init__ no longer assigns self._env"
+    )
+    tracker = (REPO / "torchtrade" / "envs" / "transforms" / "coverage_tracker.py").read_text()
+    tree = ast.parse(textwrap.dedent(tracker))
+    assert any(
+        isinstance(node, ast.Attribute) and node.attr == "_env" for node in ast.walk(tree)
+    ), "CoverageTracker no longer reads ._env"

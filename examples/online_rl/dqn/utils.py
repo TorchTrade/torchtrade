@@ -438,10 +438,12 @@ def make_loss_module(cfg, model):
     )
     loss_module.make_value_estimator(gamma=cfg.loss.gamma)
 
-    # Use hard target network updates
+    # 0.13 HardUpdate copied on step N+1 (counter starts at 0 and the copy
+    # waits until counter == interval). 0.15 copies on step N. Pass N+1 so the
+    # configured hard_update_freq keeps that cadence.
     target_updater = HardUpdate(
         loss_module,
-        value_network_update_interval=cfg.loss.hard_update_freq,
+        value_network_update_interval=cfg.loss.hard_update_freq + 1,
     )
 
     return loss_module, target_updater

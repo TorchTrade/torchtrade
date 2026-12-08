@@ -105,6 +105,22 @@ class TestSpec:
         assert env.observation_spec["ohlcv_5Minute_30"].shape == (30, n_feat)
         assert env.observation_spec["ohlcv_1Minute_60"].dtype == torch.float32
 
+    def test_batched_parent_is_rejected(self):
+        """The observer returns one window. A batch dim in the spec would not match the write."""
+        from torchrl.data import Composite, Unbounded
+
+        observer = _stub_observer([TimeFrame(1, TimeFrameUnit.Minute)], [10], n_features=4)
+        transform = BinanceOHLCVTransform(observer=observer)
+        spec = Composite(
+            {"market_state": Unbounded(shape=(2, 3))},
+            shape=torch.Size([2]),
+        )
+        with pytest.raises(RuntimeError, match="unbatched"):
+            transform.transform_observation_spec(spec)
+        td = TensorDict({}, batch_size=[2])
+        with pytest.raises(RuntimeError, match="unbatched"):
+            transform._reset(None, td)
+
     def test_check_env_specs_passes_on_wrapped_env(self):
         tfs = [TimeFrame(1, TimeFrameUnit.Minute)]
         observer = _stub_observer(tfs, [10], n_features=4)

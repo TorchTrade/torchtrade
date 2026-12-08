@@ -990,11 +990,3 @@ class SequentialTradingEnv(TorchTradeOfflineEnv):
     def _check_truncation(self) -> bool:
         """Check if episode should be truncated (time limit or data exhaustion)."""
         return self.truncated or self.step_counter >= self.max_traj_length
-
-    def close(self, *, raise_if_closed: bool = True):
-        """Clean up resources.
-
-        ``raise_if_closed`` is keyword-only on ``EnvBase.close``. ``TransformedEnv``
-        and the collector forward it, so a bare ``close(self)`` raises TypeError.
-        """
-        pass

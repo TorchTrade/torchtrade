@@ -356,10 +356,15 @@ def make_discrete_loss(loss_cfg, model, device):
         temperature=loss_cfg.temperature,
         expectile=loss_cfg.expectile,
         action_space="categorical",
+        # 0.15 defaults this to "auto" and, when prb is on, weights the loss by
+        # priority_weight. 0.13 ignored that key.
+        use_prioritized_weights=False,
     )
     loss_module.make_value_estimator(gamma=loss_cfg.gamma, device=device)
+    # 0.13 copied on step N+1; 0.15 copies on step N. Pass N+1 to keep the cadence.
     target_net_updater = HardUpdate(
-        loss_module, value_network_update_interval=loss_cfg.hard_update_interval
+        loss_module,
+        value_network_update_interval=loss_cfg.hard_update_interval + 1,
     )
 
     return loss_module, target_net_updater
