@@ -2690,6 +2690,14 @@ environments cover crypto spot only; the observer fetches crypto bars.</p>
 <p class="admonition-title">Passphrase Required</p>
 <p>OKX API requires a passphrase in addition to API key and secret.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">Exchange fee share</p>
+<p>TorchTrade may receive a share of the net trading fee OKX charges when an order carries TorchTrade's builder code in the OKX <code>tag</code> field (<a href="https://www.okx.com/en-us/help/ai-builder-program-integration-guide">AI Builder program</a>). OKX pays that share. You pay OKX's normal fee.</p>
+<p>TorchTrade is not approved yet. The built-in code is the placeholder <code>TTPLACEHOLDER</code>, and it is <strong>not</strong> sent, so demo and live orders stay as they are until a real code is configured.</p>
+<p>Set your own code with <code>builder_code</code> on either OKX config, or <code>TORCHTRADE_OKX_BUILDER_CODE</code>. OKX requires 1–16 characters, letters and digits only (<code>A-Z</code>, <code>a-z</code>, <code>0-9</code>), case-sensitive. An empty, placeholder, or invalid code is omitted so it cannot reject the order.</p>
+<p>Opt out with <code>fee_share=False</code> (also <code>0</code>, <code>"false"</code>, <code>"no"</code>, <code>"off"</code>), or <code>TORCHTRADE_OKX_FEE_SHARE=0</code>. <code>TORCHTRADE_FEE_SHARE=0</code> opts out of every venue. An explicit <code>fee_share=True</code> in code overrides those environment variables. An unrecognized value raises <code>FeeShareFlagError</code> and does not fall through to another switch. A blank value such as <code>TORCHTRADE_OKX_FEE_SHARE=</code> is invalid. Bybit and Bitget broker codes are not attached. Details and the extension point: <code>torchtrade/envs/live/shared/fee_share.py</code>.</p>
+<p>OKX issues an AI Builder Code when you submit an application. Commission starts after approval and activation, on the net trading fees of users at VIP 3 or below. <code>attachAlgoOrds</code> (bracket TP/SL) has no <code>tag</code> field.</p>
+</div>
 <h3 id="okxfuturestorchtradingenv">OKXFuturesTorchTradingEnv<a class="headerlink" href="#okxfuturestorchtradingenv" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">torchtrade.envs.live.okx</span><span class="w"> </span><span class="kn">import</span> <span class="n">OKXFuturesTorchTradingEnv</span><span class="p">,</span> <span class="n">OKXFuturesTradingEnvConfig</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">torchtrade.envs.live.okx</span><span class="w"> </span><span class="kn">import</span> <span class="n">MarginMode</span><span class="p">,</span> <span class="n">PositionMode</span>
@@ -3167,8 +3175,12 @@ environments cover crypto spot only; the observer fetches crypto bars.</p>
 </span><span id="__span-22-19"><a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a><span class="nv">OKX_API_KEY</span><span class="o">=</span>your_okx_api_key
 </span><span id="__span-22-20"><a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a><span class="nv">OKX_API_SECRET</span><span class="o">=</span>your_okx_api_secret
 </span><span id="__span-22-21"><a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a><span class="nv">OKX_PASSPHRASE</span><span class="o">=</span>your_okx_passphrase
-</span><span id="__span-22-22"><a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a>
-</span><span id="__span-22-23"><a id="__codelineno-22-23" name="__codelineno-22-23" href="#__codelineno-22-23"></a><span class="c1"># Polymarket: paper-only, no live orders -- no funded wallet or key is needed.</span>
+</span><span id="__span-22-22"><a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a><span class="c1"># Optional. Fee-share is on, but the built-in placeholder is not sent.</span>
+</span><span id="__span-22-23"><a id="__codelineno-22-23" name="__codelineno-22-23" href="#__codelineno-22-23"></a><span class="c1"># A blank TORCHTRADE_OKX_FEE_SHARE= is invalid and raises.</span>
+</span><span id="__span-22-24"><a id="__codelineno-22-24" name="__codelineno-22-24" href="#__codelineno-22-24"></a><span class="c1"># TORCHTRADE_OKX_BUILDER_CODE=your_1_to_16_char_code</span>
+</span><span id="__span-22-25"><a id="__codelineno-22-25" name="__codelineno-22-25" href="#__codelineno-22-25"></a><span class="c1"># TORCHTRADE_OKX_FEE_SHARE=0</span>
+</span><span id="__span-22-26"><a id="__codelineno-22-26" name="__codelineno-22-26" href="#__codelineno-22-26"></a>
+</span><span id="__span-22-27"><a id="__codelineno-22-27" name="__codelineno-22-27" href="#__codelineno-22-27"></a><span class="c1"># Polymarket: paper-only, no live orders -- no funded wallet or key is needed.</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Always Start with Paper/Testnet Trading</p>
