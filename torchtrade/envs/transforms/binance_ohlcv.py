@@ -112,6 +112,16 @@ class BinanceOHLCVTransform(Transform):
     def _key(self, tf: TimeFrame, window: int) -> str:
         return f"{self._key_prefix}_{tf.obs_key_freq()}_{window}"
 
+    def _reject_batched(self, batch_shape) -> None:
+        """The observer returns one window. A batched parent cannot hold it."""
+        if len(batch_shape) == 0:
+            return
+        raise RuntimeError(
+            "BinanceOHLCVTransform writes one unbatched observation per reset "
+            f"and step, so it cannot serve a batched parent (batch shape "
+            f"{tuple(batch_shape)}). Wrap a single env, not a ParallelEnv."
+        )
+
     def _attach_observations(self, td: TensorDictBase) -> TensorDictBase:
         """Set every declared key on the TensorDict.
 
@@ -121,6 +131,7 @@ class BinanceOHLCVTransform(Transform):
         them would let the runtime output drift from the spec, which would
         crash downstream collectors and policies that trust the spec.
         """
+        self._reject_batched(td.batch_size)
         obs = self.observer.get_observations()
         for tf, window in zip(
             self.observer.time_frames, self.observer.window_sizes, strict=True
@@ -153,15 +164,17 @@ class BinanceOHLCVTransform(Transform):
         return self._attach_observations(next_tensordict)
 
     def transform_observation_spec(self, observation_spec):
+        # The written tensors are (window, features) with no batch axis.
+        # Advertising observation_spec.shape + that shape would make a batched
+        # parent look valid and then crash on reset.
+        self._reject_batched(observation_spec.shape)
         for tf, window in zip(
             self.observer.time_frames, self.observer.window_sizes, strict=True
         ):
-            # Leading dims are the composite's batch (empty when unbatched).
-            # TorchRL 0.15 requires them to match; see ChronosEmbeddingTransform.
             observation_spec.set(
                 self._key(tf, window),
                 Unbounded(
-                    shape=observation_spec.shape + (window, self._n_features),
+                    shape=(window, self._n_features),
                     dtype=torch.float32,
                 ),
             )

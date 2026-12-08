@@ -995,6 +995,6 @@ class SequentialTradingEnv(TorchTradeOfflineEnv):
         """Clean up resources.
 
         ``raise_if_closed`` is keyword-only on ``EnvBase.close``. ``TransformedEnv``
-        and the collector forward it, so a bare ``close(self)`` raises TypeError.
+        and the collector forward it.
         """
-        pass
+        super().close(raise_if_closed=raise_if_closed)

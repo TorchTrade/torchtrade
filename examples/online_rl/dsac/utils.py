@@ -382,6 +382,9 @@ def make_loss_module(cfg, model):
         loss_function=cfg.optim.loss_function,
         target_entropy_weight=cfg.optim.target_entropy_weight,
         delay_qvalue=True,
+        # 0.15 defaults this to "auto" and, when prb is on, weights the loss by
+        # priority_weight. 0.13 ignored that key.
+        use_prioritized_weights=False,
     )
     loss_module.make_value_estimator(gamma=cfg.optim.gamma)
 
