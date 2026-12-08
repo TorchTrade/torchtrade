@@ -12,7 +12,10 @@ import numpy as np
 import pandas as pd
 import torch
 
-from torchtrade.envs.offline.infrastructure.sampler import MarketDataObservationSampler
+from torchtrade.envs.offline.infrastructure.sampler import (
+    MarketDataObservationSampler,
+    _from_numpy,
+)
 from torchtrade.envs.utils.timeframe import TimeFrame, tf_to_timedelta
 
 BAR_COLUMNS = ["timestamp", "inst_id", "open", "high", "low", "close", "volume"]
@@ -71,7 +74,7 @@ class PortfolioSampler:
                 self.num_exec = len(self.exec_times)
                 if self.num_exec < 2:
                     raise ValueError("need at least two execute_on bars after warm-up")
-                self._obs_idx = {k: torch.from_numpy(v).long() for k, v in sampler._obs_indices.items()}
+                self._obs_idx = {k: _from_numpy(v).long() for k, v in sampler._obs_indices.items()}
                 self._stacks: Dict[str, torch.Tensor] = {
                     k: torch.empty(t.shape[0], n, t.shape[1]) for k, t in sampler.torch_tensors.items()
                 }
@@ -80,11 +83,11 @@ class PortfolioSampler:
                 self.delist_exec = torch.full((n,), -1, dtype=torch.long)
             for key, tensor in sampler.torch_tensors.items():
                 self._stacks[key][:, i] = tensor
-            self.close_exec[:, i] = torch.from_numpy(
+            self.close_exec[:, i] = _from_numpy(
                 sampler.execute_base_features_df["close"].to_numpy(dtype=np.float64)
             )
             tradable = df["tradable"].resample(exec_freq).last().reindex(self.exec_times) > 0
-            self.tradable_exec[:, i] = torch.from_numpy(tradable.to_numpy())
+            self.tradable_exec[:, i] = _from_numpy(tradable.to_numpy())
             if rows.index.max() < grid[-1] and tradable.any():
                 self.delist_exec[i] = int(np.flatnonzero(tradable.to_numpy())[-1])
 

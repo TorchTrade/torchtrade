@@ -71,7 +71,7 @@ def main(cfg: DictConfig):  # noqa: F821
     test_df = df[0:(1440 * 14)] # 14 days
     train_df = df[(1440 * 14):]
 
-    train_env, eval_env = make_environment(
+    train_env, eval_env, _coverage_tracker = make_environment(
         train_df,
         test_df,
         cfg,
@@ -100,8 +100,10 @@ def main(cfg: DictConfig):  # noqa: F821
 
 
     # Create agent
-    model = make_discrete_iql_model(cfg, device)
-    eval_env.to(model[0].device)
+    model = make_discrete_iql_model(cfg, train_env, device)
+    # TensorDictModule.device is deprecated in tensordict 0.15 (removed in 0.17).
+    # The model was just built on `device`.
+    eval_env.to(device)
 
     # Create loss
     loss_module, target_net_updater = make_discrete_loss(cfg.loss, model, device=device)

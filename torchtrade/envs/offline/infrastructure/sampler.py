@@ -12,6 +12,17 @@ FeatureProcessingFn = Optional[Union[Callable, Sequence[Callable]]]
 
 logger = logging.getLogger(__name__)
 
+def _from_numpy(array: np.ndarray) -> torch.Tensor:
+    """Share memory when the buffer is writable.
+
+    pandas 3 copy-on-write gives ``to_numpy`` a read-only array. torch 2.15
+    warns that writing a tensor viewing that buffer is undefined, so those
+    arrays are copied once. Writable buffers stay zero-copy.
+    """
+    if not array.flags.writeable:
+        array = np.array(array, copy=True)
+    return torch.from_numpy(array)
+
 def _bounded(value, limit: int = 60) -> str:
     """Bound the index, the one field of the malformed-OHLC message with no natural size.
 
@@ -371,11 +382,11 @@ class MarketDataObservationSampler:
         for key, df_tf in self.resampled_dfs.items():
             # values -> float32
             arr = df_tf.to_numpy(dtype=np.float32)
-            self.torch_tensors[key] = torch.from_numpy(arr)  # shape (N, F)
+            self.torch_tensors[key] = _from_numpy(arr)  # shape (N, F)
 
             # timestamps as int64 nanoseconds (force ns for pandas 3.0+ compatibility)
             ts_int64 = df_tf.index.as_unit('ns').asi8  # numpy ndarray (int64)
-            self.torch_idx[key] = torch.from_numpy(ts_int64).to(torch.long)  # sorted 1D long tensor
+            self.torch_idx[key] = _from_numpy(ts_int64).to(torch.long)  # sorted 1D long tensor
 
             # Use numpy searchsorted once at init instead of torch searchsorted per step
             obs_idx = np.searchsorted(
@@ -385,13 +396,13 @@ class MarketDataObservationSampler:
 
         # Execute-on base features tensor + index
         base_arr = self.execute_base_features_df.to_numpy(dtype=np.float32)
-        self.execute_base_tensor = torch.from_numpy(base_arr)  # shape (M, F)
+        self.execute_base_tensor = _from_numpy(base_arr)  # shape (M, F)
         base_ts_int64 = self.execute_base_features_df.index.as_unit('ns').asi8
-        self.execute_base_idx = torch.from_numpy(base_ts_int64).to(torch.long)
+        self.execute_base_idx = _from_numpy(base_ts_int64).to(torch.long)
         # Tensor and index only; the frame itself is not retained -- keeping it cost
         # 40 MB per sampler on a 1M-bar input for a single read.
-        self.base_ohlc_tensor = torch.from_numpy(base_ohlc_df.to_numpy(dtype=np.float32))
-        self.base_ohlc_idx = torch.from_numpy(
+        self.base_ohlc_tensor = _from_numpy(base_ohlc_df.to_numpy(dtype=np.float32))
+        self.base_ohlc_idx = _from_numpy(
             base_ohlc_df.index.as_unit("ns").asi8
         ).to(torch.long)
 

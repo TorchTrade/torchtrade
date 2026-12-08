@@ -17,7 +17,7 @@ from torchrl.envs import (
 
 from torchtrade.envs.transforms import CoverageTracker
 from torchrl.collectors import Collector
-from torchrl.data import LazyTensorStorage, TensorDictReplayBuffer
+from torchrl.data import Composite, LazyTensorStorage, TensorDictReplayBuffer
 
 from torchrl.modules import (
     MLP,
@@ -38,6 +38,27 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from torchrl.trainers.helpers.models import ACTIVATIONS
 from tensordict.nn import TensorDictModule, TensorDictSequential
+
+def _qvalue_actor_spec(env):
+    """Spec QValueActor can validate without changing the action it writes.
+
+    TorchRL 0.14 made ``QValueModule`` reject an action whose shape is not
+    ``action_values.shape[:-1] + spec.shape`` (pytorch/rl#4179, ``strict_shape``
+    defaults to True). A batched trading env's action spec is a bare
+    ``Categorical`` whose shape *is* the env batch — the action itself is a
+    scalar per env. Passed through as-is, the check treats that batch shape as
+    a per-sample action shape and asks for ``batch + batch``.
+
+    Nesting the spec in a ``Composite`` that carries ``env.batch_size`` tells
+    the check which leading dims are the batch. The argmax stays
+    ``batch_size`` (what the env's action spec describes). ``strict_shape="auto"``
+    is not a substitute: it reshapes toward the wrong target and, for a batch
+    larger than 1, cannot.
+    """
+    spec = env.action_spec
+    if isinstance(spec, Composite):
+        return spec
+    return Composite({"action": spec}, shape=env.batch_size)
 
 # ====================================================================
 # Environment utils
@@ -313,7 +334,7 @@ def make_dqn_agent(cfg, train_env, device):
     # Wrap with QValueActor for action selection
     actor = QValueActor(
         module=qvalue_network,
-        spec=action_spec,
+        spec=_qvalue_actor_spec(train_env),
         action_space="categorical",
     )
 
@@ -371,7 +392,7 @@ def make_tdqn_agent(cfg, train_env, device):
     # Wrap with QValueActor for action selection
     actor = QValueActor(
         module=qvalue_module,
-        spec=action_spec,
+        spec=_qvalue_actor_spec(train_env),
         action_space="categorical",
     ).to(device)
 

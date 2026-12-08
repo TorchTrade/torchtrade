@@ -308,11 +308,14 @@ class ChronosEmbeddingTransform(Transform):
                 # Single feature or unknown shape
                 out_dim = self.embedding_dim
 
-            # Create output spec
+            # The composite's own shape is the env batch (empty when unbatched).
+            # TorchRL 0.15 rejects a child spec whose leading dims are not that
+            # batch (pytorch/rl composite shape check). The embedding tensor
+            # written in `_call` is already `(*batch, out_dim)`.
             spec.set(
                 out_key,
                 Unbounded(
-                    shape=(out_dim,),
+                    shape=spec.shape + (out_dim,),
                     device=self.device,
                     dtype=self.torch_dtype
                 )

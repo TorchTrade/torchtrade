@@ -20,8 +20,14 @@ classifiers = [
 dependencies = [
     # Imported directly by the package. They arrive transitively via torchrl and
     # alpaca-py today, which is not a contract: floors verified by running the suite
-    # against numpy 1.26.4 / pandas 2.1.4. torch's floor is torchrl 0.13's own.
-    "torch>=2.1.0",
+    # against numpy 1.26.4 / pandas 2.1.4. torch's floor is torchrl 0.15's own.
+    # Published requires-dist is `torch>=2.11.0a0` (2.11 pre-releases count; 2.10
+    # does not): https://pypi.org/pypi/torchrl/0.15.0/json and
+    # https://github.com/pytorch/rl/releases/tag/v0.15.0
+    # (`torch>=2.11.0a0` in the v0.15.0 pyproject). The stable floor below is the
+    # same bound for released torch. 2.11 and 2.12 emit a TorchRL DeprecationWarning;
+    # v0.17 will require torch>=2.13.
+    "torch>=2.11.0",
     "numpy>=1.26",
     "pandas>=2.1",
     "alpaca-py",
@@ -31,10 +37,10 @@ dependencies = [
     "python-okx>=0.3.0",
     # RL stack pinned in lockstep (torchrl + tensordict MUST move together — a
     # skew is what silently broke CI before this pin). torchrl 0.13 removed the
-    # `SyncDataCollector` alias (use `Collector`); torch floor (2.1.0) is met by 2.9.0.
-    # 0.13.2 floor: the LLMTrainer's vLLMWrapper needs it to import against vLLM >= 0.13.
-    "torchrl>=0.13.2,<0.14",
-    "tensordict>=0.13,<0.14",
+    # `SyncDataCollector` alias (use `Collector`). torchrl 0.15 requires
+    # tensordict>=0.15.2,<0.16 and torch>=2.11 (same links as the torch floor).
+    "torchrl>=0.15,<0.16",
+    "tensordict>=0.15.2,<0.16",
     "wandb",
     "matplotlib",
     "ta",
@@ -60,7 +66,12 @@ docs = [
 ]
 llm = [
     "openai>=1.0.0",
-    "vllm>=0.6.0",
+    # vllm 0.17–0.19 pin torch==2.10.0, which cannot be installed beside torchrl
+    # 0.15 (torch>=2.11). 0.20.0 is the first release that pins torch==2.11.0.
+    # TorchRL's own llm-vllm extra says vllm>=0.17 and therefore includes those
+    # unsatisfiable versions; this floor is the one that actually resolves.
+    # No ceiling: current vllm 0.35.0 pins torch==2.14.0, still >=2.11.
+    "vllm>=0.20",
     "transformers>=4.30.0",
     "accelerate>=0.20.0",
     "bitsandbytes>=0.41.0",
