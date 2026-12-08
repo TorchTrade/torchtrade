@@ -64,4 +64,6 @@ class OKXBaseTorchTradingEnv(TorchTradeFuturesLiveEnv):
             **super()._trader_kwargs(api_key, api_secret),
             "position_mode": self.config.position_mode,
             "passphrase": self._passphrase,
+            "fee_share": self.config.fee_share,
+            "builder_code": self.config.builder_code,
         }

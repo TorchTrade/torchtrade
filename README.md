@@ -182,6 +182,18 @@ paper-only** — see its entry.
 - **Commission:** Maker 0.02% / Taker 0.05%
 - **Get Started:** [Sign up for OKX](https://my.okx.com/en-eu/join/52629853)
 
+### Exchange fee share
+
+TorchTrade may receive a share of the net trading fee an exchange charges on orders placed through this library. The exchange pays that share. You pay the venue's normal fee.
+
+OKX is the only venue this applies to today, through its [AI Builder program](https://www.okx.com/en-us/help/ai-builder-program-integration-guide). Eligible orders carry a builder code in the OKX order `tag` field. TorchTrade has not been approved yet, so the built-in code is the placeholder `TTPLACEHOLDER` and is left off the order. Live and demo orders are unchanged until a real code is set.
+
+To use your own code, set `builder_code` on `OKXFuturesTradingEnvConfig` or `OKXFuturesSLTPTradingEnvConfig`, or export `TORCHTRADE_OKX_BUILDER_CODE`. OKX accepts 1–16 characters, letters and digits only, and the value is case-sensitive. An empty, placeholder, or invalid code is dropped, so a bad tag cannot reject the order.
+
+To opt out, set `fee_share=False` on that config, or export `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` is the same switch for every venue. Bybit and Bitget broker codes are not sent.
+
+The signup links above are affiliate referrals. The order tag is a separate arrangement.
+
 ### 🔮 Prediction Markets
 
 **[Polymarket](https://polymarket.com/)** - Decentralized prediction market on Polygon

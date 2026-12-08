@@ -22,6 +22,13 @@ class OKXFuturesTradingEnvConfig(BaseFuturesTradingConfig):
     margin_mode: MarginMode = MarginMode.ISOLATED
     position_mode: PositionMode = PositionMode.NET
 
+    # None follows TORCHTRADE_OKX_FEE_SHARE, then TORCHTRADE_FEE_SHARE, then on.
+    # False omits the OKX order tag. The built-in code is an unapproved
+    # placeholder and is not sent; set builder_code or TORCHTRADE_OKX_BUILDER_CODE
+    # to attach a real one. See torchtrade.envs.live.shared.fee_share.
+    fee_share: Optional[bool] = None
+    builder_code: Optional[str] = None
+
     _normalize_timeframes = staticmethod(normalize_okx_timeframe_config)
 
 

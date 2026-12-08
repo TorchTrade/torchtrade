@@ -357,6 +357,15 @@ env = BybitFuturesSLTPTorchTradingEnv(
 !!! note "Passphrase Required"
     OKX API requires a passphrase in addition to API key and secret.
 
+!!! info "Exchange fee share"
+    TorchTrade may receive a share of the net trading fee OKX charges when an order carries TorchTrade's builder code in the OKX `tag` field ([AI Builder program](https://www.okx.com/en-us/help/ai-builder-program-integration-guide)). OKX pays that share. You pay OKX's normal fee.
+
+    TorchTrade is not approved yet. The built-in code is the placeholder `TTPLACEHOLDER`, and it is **not** sent, so demo and live orders stay as they are until a real code is configured.
+
+    Set your own code with `builder_code` on either OKX config, or `TORCHTRADE_OKX_BUILDER_CODE`. OKX requires 1–16 characters, letters and digits only (`A-Z`, `a-z`, `0-9`), case-sensitive. An empty, placeholder, or invalid code is omitted so it cannot reject the order.
+
+    Opt out with `fee_share=False`, or `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` opts out of every venue. Bybit and Bitget broker codes are not attached. Details and the extension point: `torchtrade/envs/live/shared/fee_share.py`.
+
 ### OKXFuturesTorchTradingEnv
 
 ```python
@@ -806,6 +815,9 @@ BYBIT_API_SECRET=your_bybit_api_secret
 OKX_API_KEY=your_okx_api_key
 OKX_API_SECRET=your_okx_api_secret
 OKX_PASSPHRASE=your_okx_passphrase
+# Optional. Fee-share is on, but the built-in placeholder is not sent.
+# TORCHTRADE_OKX_BUILDER_CODE=your_1_to_16_char_code
+# TORCHTRADE_OKX_FEE_SHARE=0
 
 # Polymarket: paper-only, no live orders -- no funded wallet or key is needed.
 ```

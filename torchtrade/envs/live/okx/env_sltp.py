@@ -28,6 +28,11 @@ class OKXFuturesSLTPTradingEnvConfig(BaseFuturesSLTPConfig):
     margin_mode: MarginMode = MarginMode.ISOLATED
     position_mode: PositionMode = PositionMode.NET
 
+    # Same fee-share fields as OKXFuturesTradingEnvConfig. None defers to the
+    # environment; the placeholder code is not sent. See fee_share.py.
+    fee_share: Optional[bool] = None
+    builder_code: Optional[str] = None
+
     _normalize_timeframes = staticmethod(normalize_okx_timeframe_config)
 
 
