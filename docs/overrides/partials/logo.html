@@ -1,0 +1,10 @@
+{#-
+  Header mark. The parent link already exposes the site name via aria-label;
+  this alt names the image itself (the theme default is the word "logo").
+-#}
+{% if config.theme.logo %}
+  <img src="{{ config.theme.logo | url }}" alt="TorchTrade logo">
+{% else %}
+  {% set icon = config.theme.icon.logo or "material/library" %}
+  {% include ".icons/" ~ icon ~ ".svg" %}
+{% endif %}

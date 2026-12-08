@@ -1,3 +1,7 @@
+---
+description: "Plot episode equity, trades, and a buy-and-hold baseline with render_history()."
+---
+
 # Visualizing Episode History
 
 The three sequential offline environments support **`render_history()`** to visualize episode performance after training or evaluation. The method automatically detects the environment type and renders appropriate plots. The vectorized environments do not have it.

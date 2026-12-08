@@ -1,3 +1,7 @@
+---
+description: "Build a custom TorchRL trading environment using TorchTrade's state and observation patterns."
+---
+
 # Building Custom Environments
 
 This guide shows how to extend TorchTrade for custom trading environments.
@@ -402,4 +406,4 @@ print(f"Reward range: [{min(rewards):.2f}, {max(rewards):.2f}]")
 ## Next Steps
 
 - **[Offline Environments](../environments/offline.md)** - Existing environment architecture
-- **[TorchRL EnvBase](https://pytorch.org/rl/reference/envs.html#envbase)** - Base class documentation
+- **[TorchRL EnvBase](https://docs.pytorch.org/rl/stable/reference/generated/torchrl.envs.EnvBase.html)** - Base class documentation

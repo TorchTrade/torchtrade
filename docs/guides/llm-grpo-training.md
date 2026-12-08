@@ -1,3 +1,7 @@
+---
+description: "Fine-tune a local LLM trading actor with GRPO or SAO using LLMTrainer."
+---
+
 # Fine-tuning an LLM trading actor with GRPO (`LLMTrainer`)
 
 `LLMTrainer` fine-tunes a local LLM to make better `<answer>N</answer>` trading decisions with

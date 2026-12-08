@@ -1,3 +1,7 @@
+---
+description: "Trade on Alpaca, Binance, Bitget, Bybit, and OKX, plus Polymarket (paper-only), through the TorchTrade interface."
+---
+
 # Online Environments
 
 Online environments connect to real trading APIs for paper trading or live execution. They provide the same TorchTrade interface as [offline environments](offline.md) but fetch real-time market data from exchanges. Each offline environment has a corresponding live counterpart:
@@ -492,7 +496,7 @@ scanner = MarketScanner(MarketScannerConfig(keyword=["btc", "bitcoin", "crypto"]
 
 #### CLI flags
 
-The companion CLI is [`examples/broker/polymarket/scan_markets.py`](../../examples/broker/polymarket/scan_markets.py). All flags map 1:1 to fields on `MarketScannerConfig`:
+The companion CLI is [`examples/broker/polymarket/scan_markets.py`](https://github.com/TorchTrade/torchtrade/blob/main/examples/broker/polymarket/scan_markets.py). All flags map 1:1 to fields on `MarketScannerConfig`:
 
 | Flag | Purpose |
 |------|---------|
@@ -961,8 +965,8 @@ actually trades — the hold path returns before it. So after a reset followed b
 but HOLD actions, there is no confirmed close to serve, and the first *trading* bar of an
 outage raises instead of being ridden out. Closing it needs either an extra observer read
 per reset or an explicit change of price source; grace deliberately will not substitute
-the mark, because that silently changes where brackets are priced from. Tracked with the
-#288 parity work.
+the mark, because that silently changes where brackets are priced from. Tracked with
+the [#288](https://github.com/TorchTrade/torchtrade/issues/288) parity work.
 
 **This trades on unconfirmed state, which is why it is opt-in.** During the grace period
 the env sizes orders against the last known account; it knows the position it *had*, not

@@ -1,3 +1,7 @@
+---
+description: "Default and custom reward functions for TorchTrade trading environments."
+---
+
 # Reward Functions
 
 Reward functions shape your agent's behavior. TorchTrade provides a flexible system for defining custom reward functions that go beyond simple log returns.

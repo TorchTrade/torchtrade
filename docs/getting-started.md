@@ -1,3 +1,7 @@
+---
+description: "Install TorchTrade, create a trading environment, and train a first PPO policy."
+---
+
 # Getting Started with TorchTrade
 
 This guide will help you install TorchTrade and run your first trading environment.

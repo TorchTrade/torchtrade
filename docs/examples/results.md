@@ -1,3 +1,7 @@
+---
+description: "Example DQN and PPO training curves and episode histories on SequentialTradingEnv. Illustrations, not tuned benchmarks."
+---
+
 # Results
 
 Example training results from TorchTrade's offline environments. These demonstrate what trained policies look like — not tuned benchmarks.

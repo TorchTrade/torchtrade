@@ -1,3 +1,7 @@
+---
+description: "Allocate across N assets and cash with PortfolioTradingEnv, vectorized training, baselines, and evaluation metrics."
+---
+
 # Portfolio Environment
 
 `PortfolioTradingEnv` allocates a portfolio across N assets and cash. The agent outputs target

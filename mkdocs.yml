@@ -5,6 +5,7 @@ site_url: https://torchtrade.github.io/torchtrade/
 
 theme:
   name: material
+  custom_dir: docs/overrides
   logo: images/torchtrade_white.png
   features:
     - navigation.tabs
@@ -42,6 +43,15 @@ extra:
     - icon: fontawesome/brands/python
       link: https://pypi.org/project/torchtrade/
       name: TorchTrade on PyPI
+    - icon: simple/githubsponsors
+      link: https://github.com/sponsors/TorchTrade
+      name: Sponsor TorchTrade on GitHub
+    - icon: simple/buymeacoffee
+      link: https://buymeacoffee.com/torchtrade
+      name: Buy TorchTrade a coffee
+    - icon: material/web
+      link: https://torchtrade.github.io/torchtrade.io/
+      name: TorchTrade landing page
 
 markdown_extensions:
   - admonition
@@ -73,6 +83,7 @@ markdown_extensions:
 
 plugins:
   - search
+  - social
 
 repo_url: https://github.com/TorchTrade/torchtrade
 repo_name: TorchTrade/torchtrade
@@ -103,13 +114,13 @@ nav:
       - Feature Engineering: guides/custom-features.md
       - Reward Functions: guides/reward-functions.md
       - Performance Metrics: guides/metrics.md
+      - LLM Fine-tuning: guides/llm-grpo-training.md
 
-copyright: © 2025 <a href="https://github.com/TorchTrade" target="_blank" rel="noopener">TorchTrade</a>
+copyright: © 2025–2026 <a href="https://github.com/TorchTrade" target="_blank" rel="noopener">TorchTrade</a>
 
 extra_css:
   - stylesheets/extra.css
 
 extra_javascript:
   - javascripts/mathjax.js
-  - https://polyfill.io/v3/polyfill.min.js?features=es6
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

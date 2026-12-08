@@ -1,3 +1,7 @@
+---
+description: "Train from pre-collected TensorDict datasets with offline RL algorithms such as IQL."
+---
+
 # Offline RL
 
 TorchTrade supports **offline reinforcement learning**, enabling agents to learn from pre-collected datasets without requiring live environment interaction during training.

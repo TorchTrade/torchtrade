@@ -1,3 +1,7 @@
+---
+description: "Rule-based, frontier-LLM, and local-LLM trading actors for TorchTrade environments."
+---
+
 # Trading Actors
 
 Trading actors implement the policy interface for TorchTrade environments. Beyond standard neural network policies, TorchTrade provides rule-based strategies and LLM-powered agents.
@@ -254,4 +258,4 @@ Four things to keep in mind:
 
 - [Examples: LLM Actors](../examples/index.md#llm-actors) - Full example scripts
 - [Examples: Rule-Based Actors](../examples/index.md#rule-based-actors) - Mean reversion examples
-- [TorchRL Actors](https://pytorch.org/rl/reference/modules.html#actors) - Neural network policies
+- [TorchRL Actors](https://docs.pytorch.org/rl/stable/reference/modules_actors.html) - Neural network policies
