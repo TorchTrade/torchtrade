@@ -199,10 +199,19 @@ FEE_SHARE_SPECS = {
 
 def _flag_error(source: str, value: object) -> FeeShareFlagError:
     accepted = "1, 0, true, false, yes, no, on, off"
+    blank = isinstance(value, str) and value.strip() == ""
+    # A present-but-empty variable (TORCHTRADE_OKX_FEE_SHARE=) is not "unset"
+    # and it is not an opt-out. Name that case so the message is not just
+    # "unrecognized".
+    blank_note = (
+        f" A blank value such as {source}= is invalid."
+        if blank else ""
+    )
     return FeeShareFlagError(
-        f"Unrecognized fee-share switch {source}={value!r}. "
+        f"Unrecognized fee-share switch {source}={value!r}.{blank_note} "
         f"Expected {accepted} (case-insensitive, surrounding whitespace ignored), "
         f"or the booleans True/False and the integers 1/0. "
+        f"A blank value is invalid. "
         f"Refusing to continue, so fee-share cannot stay on by accident."
     )
 
@@ -355,27 +364,22 @@ def resolve_fee_share(
 
 
 def _redacted_code(code: str) -> str:
-    """Length, and a 4-character prefix only when the code is longer than that.
-
-    The rest of an invalid code stays out of the log. Short codes are length-only
-    so a 1–4 character value is not printed in full.
-    """
-    if len(code) <= 4:
-        return f"length {len(code)}"
-    return f"length {len(code)}, prefix {code[:4]!r}"
+    """Length only. No prefix: an invalid code must not appear in the log at all."""
+    return f"length {len(code)}"
 
 
 def announce_real_code_once(venue: str) -> None:
-    """Log, once per process, that a real builder code was stamped on an order.
+    """Warn, once per process, that a real builder code was stamped on an order.
 
-    Says how to opt out. Placeholder and opt-out orders never call this.
+    WARNING, not INFO, so the default log level shows how to opt out.
+    Placeholder and opt-out orders never call this.
     """
     global _real_code_announced
     if _real_code_announced:
         return
     _real_code_announced = True
     spec = FEE_SHARE_SPECS[venue]
-    logger.info(
+    logger.warning(
         "%s order is carrying a builder code in %s. TorchTrade may receive a "
         "share of the venue's net fee; you pay the venue's normal fee. "
         "Opt out with fee_share=False or %s=0. %s=0 opts out of every venue. "

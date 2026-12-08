@@ -26,7 +26,7 @@
 
 TorchTrade's goal is to provide accessible deployment of RL methods to trading. The framework supports various RL methodologies including **online RL**, **offline RL**, **model-based RL**, **contrastive learning**, and many more areas of reinforcement learning research. Beyond RL, TorchTrade integrates traditional trading methods such as **rule-based strategies**, as well as modern approaches including **LLMs** (both local models and frontier model integrations) as trading actors.
 
-TorchTrade may receive a share of OKX's net trading fee when an order carries a builder code. You pay OKX's normal fee. The built-in code is a placeholder and is not sent. Opt out with `fee_share=False` or `TORCHTRADE_OKX_FEE_SHARE=0`. An explicit `fee_share=True` overrides an opt-out environment variable. An unrecognized value raises rather than leaving fee-share on. Details are under [Exchange fee share](#exchange-fee-share).
+TorchTrade may receive a share of OKX's net trading fee when an order carries a builder code. You pay OKX's normal fee. The built-in code is a placeholder and is not sent. Opt out with `fee_share=False` or `TORCHTRADE_OKX_FEE_SHARE=0`. An explicit `fee_share=True` overrides an opt-out environment variable. An unrecognized value, including a blank `TORCHTRADE_OKX_FEE_SHARE=`, raises rather than leaving fee-share on. Details are under [Exchange fee share](#exchange-fee-share).
 
 TorchTrade provides modular environments for both live trading with major exchanges and offline backtesting. The framework supports:
 - 🎯 **Multi-Timeframe Observations** - Train on 1m, 5m, 15m, 1h bars simultaneously
@@ -192,7 +192,7 @@ OKX is the only venue this applies to today, through its [AI Builder program](ht
 
 To use your own code, set `builder_code` on `OKXFuturesTradingEnvConfig` or `OKXFuturesSLTPTradingEnvConfig`, or export `TORCHTRADE_OKX_BUILDER_CODE`. OKX accepts 1–16 characters, letters and digits only, and the value is case-sensitive. An empty, placeholder, or invalid code is dropped, so a bad tag cannot reject the order.
 
-To opt out, set `fee_share=False` (also `0`, `"false"`, `"no"`, `"off"`, any case) on that config, or export `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` is the same switch for every venue. An explicit `fee_share=True` in code overrides those environment variables. An unrecognized value raises `FeeShareFlagError` and does not fall through to another switch. Bybit and Bitget broker codes are not sent.
+To opt out, set `fee_share=False` (also `0`, `"false"`, `"no"`, `"off"`, any case) on that config, or export `TORCHTRADE_OKX_FEE_SHARE=0`. `TORCHTRADE_FEE_SHARE=0` is the same switch for every venue. An explicit `fee_share=True` in code overrides those environment variables. An unrecognized value raises `FeeShareFlagError` and does not fall through to another switch. A blank value such as `TORCHTRADE_OKX_FEE_SHARE=` is invalid. Bybit and Bitget broker codes are not sent.
 
 OKX issues an AI Builder Code when you submit an application. Commission starts after the application is approved and the code is activated, and OKX calculates it on the net trading fees of users at VIP 3 or below. Bracket TP/SL orders go out through `attachAlgoOrds`, which has no `tag` field; whether those child fills inherit the parent tag is unanswered.
 

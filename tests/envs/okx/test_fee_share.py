@@ -208,6 +208,15 @@ class TestResolveFeeShare:
         with pytest.raises(FeeShareFlagError, match="TORCHTRADE_FEE_SHARE"):
             resolve_fee_share("okx", code="TorchTrade1")
 
+    def test_blank_fee_share_env_is_invalid(self, monkeypatch):
+        """TORCHTRADE_OKX_FEE_SHARE= is present and empty, not an opt-out."""
+        monkeypatch.setenv(TORCHTRADE_OKX_FEE_SHARE_ENV, "")
+        with pytest.raises(FeeShareFlagError, match="blank") as raised:
+            resolve_fee_share("okx", code="TorchTrade1")
+        message = str(raised.value)
+        assert "invalid" in message
+        assert "TORCHTRADE_OKX_FEE_SHARE=" in message
+
     def test_bybit_and_bitget_are_not_wired(self):
         with pytest.raises(NotImplementedError, match="Referer"):
             resolve_fee_share("bybit")
@@ -309,7 +318,9 @@ class TestOrderPayload:
         assert executor.fee_share.reason == "invalid"
         assert secret_tail not in caplog.text
         assert code not in caplog.text
-        assert "length" in caplog.text
+        assert "bad_" not in caplog.text
+        assert "prefix" not in caplog.text
+        assert f"length {len(code)}" in caplog.text
         assert executor.trade(side="buy", quantity=0.001) is True
         assert "tag" not in mock_okx_trade_client.place_order.call_args[1]
 
@@ -340,11 +351,12 @@ class TestOrderPayload:
             mock_okx_trade_client, mock_okx_account_client, mock_okx_public_client,
             builder_code="TorchTrade1",
         )
-        with caplog.at_level("INFO", logger="torchtrade.envs.live.shared.fee_share"):
+        with caplog.at_level("WARNING", logger="torchtrade.envs.live.shared.fee_share"):
             assert executor.trade(side="buy", quantity=0.001) is True
             assert executor.trade(side="sell", quantity=0.001) is True
         notes = [r for r in caplog.records if "Opt out" in r.getMessage()]
         assert len(notes) == 1
+        assert notes[0].levelname == "WARNING"
         assert "TORCHTRADE_OKX_FEE_SHARE" in notes[0].getMessage()
 
     def test_global_kill_switch_through_the_env_constructor(
