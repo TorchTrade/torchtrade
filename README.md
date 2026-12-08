@@ -196,7 +196,7 @@ paper-only** — see its entry.
 - **Supported by:** `AlpacaTorchTradingEnv`, `AlpacaSLTPTorchTradingEnv`
 - **Features:** Commission-free crypto spot, paper trading, real-time data
 - **Best for:** crypto spot, algorithmic trading
-- **Get Started:** [Sign up for Alpaca](https://alpaca.markets/signup)
+- **Get Started:** [Sign up for Alpaca](https://app.alpaca.markets/signup)
 
 ---
 
@@ -245,7 +245,7 @@ TorchTrade includes implementations of multiple RL algorithms, all usable across
 uv run python examples/online_rl/ppo/train.py
 
 # PPO with different environments (switch via command-line)
-uv run python examples/online_rl/ppo/train.py env=sequential_futures
+uv run python examples/online_rl/ppo/train.py env=sequential
 uv run python examples/online_rl/ppo/train.py env=onestep_futures
 uv run python examples/online_rl/ppo/train.py env=sequential_spot
 
@@ -257,7 +257,7 @@ uv run python examples/online_rl/grpo/train.py env=onestep_spot
 
 # Customize with Hydra overrides
 uv run python examples/online_rl/ppo/train.py \
-    env=sequential_futures \
+    env=sequential \
     env.symbol="ETH/USD" \
     env.leverage=10 \
     optim.lr=1e-4 \
@@ -266,9 +266,8 @@ uv run python examples/online_rl/ppo/train.py \
 
 **Available environment configs** (`env=<name>`):
 - `sequential_spot` - Basic spot trading
-- `sequential_futures` - Basic futures trading
-- `sequential_sltp` - Spot with bracket orders
-- `sequential_futures_sltp` - Futures with bracket orders
+- `sequential` - Basic sequential trading
+- `sequential_sltp` - Sequential with bracket orders
 - `onestep_spot` - Contextual bandit (spot)
 - `onestep_futures` - Contextual bandit (futures)
 
@@ -580,7 +579,7 @@ Override from command line:
 
 ```bash
 # Switch environment entirely
-uv run python examples/online_rl/ppo/train.py env=sequential_futures
+uv run python examples/online_rl/ppo/train.py env=sequential
 
 # Override specific parameters
 uv run python examples/online_rl/ppo/train.py \
