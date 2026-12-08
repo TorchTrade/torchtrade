@@ -149,7 +149,7 @@ logger:
   num_test_episodes: 1
 
 model:
-  network_type: batchnorm_mlp
+  network_type: cnn
   hidden_size: 128
   dropout: 0.1
   num_layers: 4
@@ -170,7 +170,7 @@ loss:
   clip_epsilon: 0.1
   anneal_clip_epsilon: True
   critic_coeff: 1.0
-  entropy_coeff: 1.0
+  entropy_coeff: 0.01
   loss_critic_type: l2
 ```
 
@@ -188,8 +188,8 @@ symbol: "BTC/USD"
 time_frames: ["1Hour"]
 window_sizes: [24]
 execute_on: "1Hour"
-leverage: 2
-action_levels: [-1.0, 0.0, 1.0]
+leverage: 1
+action_levels: [0.0, 1.0]
 initial_cash: 10000
 transaction_fee: 0.0
 slippage: 0.0
@@ -399,7 +399,7 @@ Located in `examples/transforms/`:
 
 ## Running Examples
 
-All examples use Hydra for configuration management with centralized environment configs:
+All examples use Hydra for configuration management with per-example environment configs:
 
 ```bash
 # Run with default configuration (sequential, spot, 1Hour)

@@ -1,7 +1,7 @@
 """GRPO training example for OneStepTradingEnv.
 
 This script demonstrates GRPO training on the OneStepTradingEnv environment
-for both spot and futures trading with stop-loss and take-profit support.
+for spot trading with stop-loss and take-profit support.
 
 Usage:
     # Default environment (onestep)

@@ -557,7 +557,7 @@ defaults:
   - _self_
 
 collector:
-  frames_per_batch: 100000
+  frames_per_batch: 10000
   total_frames: 100_000_000
 
 optim:
@@ -568,21 +568,21 @@ optim:
 loss:
   gamma: 0.9
   clip_epsilon: 0.1
-  entropy_coef: 0.01
+  entropy_coeff: 0.01
 ```
 
 ```yaml
 # examples/online_rl/ppo/env/sequential_sltp.yaml
-env:
-  name: SequentialTradingEnvSLTP
-  leverage: 1
-  symbol: "BTC/USD"
-  time_frames: ["5Min", "15Min"]
-  window_sizes: [10, 10]
-  execute_on: "15Min"
-  initial_cash: [1000, 5000]
-  transaction_fee: 0.0025
-  # ... more env config
+# @package env
+name: SequentialTradingEnvSLTP
+symbol: "BTC/USD"
+time_frames: ["1Hour"]
+window_sizes: [24]
+execute_on: "1Hour"
+leverage: 1
+initial_cash: 10000
+transaction_fee: 0.0
+# ... more env config
 ```
 
 Override from command line:
